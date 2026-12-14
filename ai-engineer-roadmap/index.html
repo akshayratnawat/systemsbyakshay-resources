@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Engineer Roadmap (2026) | @systemsbyakshay</title>
+<meta name="description" content="Ten steps from your first Python script to an AI product people actually use. Every step ends with a goal you can check yourself against.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #f9f8f4; font-family: 'Inter', sans-serif;
+    padding: 60px 40px; max-width: 860px; margin: 0 auto;
+    color: #1a1a1a; line-height: 1.65;
+  }
+
+  .header { text-align: center; margin-bottom: 40px; padding-bottom: 32px; border-bottom: 2px solid #e8e4dc; }
+  .header h1 { font-size: 36px; font-weight: 800; margin-bottom: 8px; color: #0a0a0a; }
+  .header .sub { font-size: 18px; color: #6e6a64; }
+  .header .brand { font-size: 14px; color: #2563eb; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 12px; }
+  .byline { font-size: 14px; color: #6e6a64; margin-top: 12px; }
+  .back { font-size: 14px; color: #6e6a64; display: inline-block; margin-bottom: 24px; text-decoration: none; }
+
+  h2 { font-size: 24px; font-weight: 800; margin-top: 48px; margin-bottom: 16px; color: #0a0a0a; }
+  h3 { font-size: 18px; font-weight: 700; margin-top: 32px; margin-bottom: 12px; color: #1a1a1a; }
+  p { margin: 0 0 20px 0; font-size: 16px; }
+  strong { color: #0a0a0a; }
+  a { color: #2563eb; }
+  ul, ol { margin: 0 0 20px 24px; font-size: 16px; }
+  li { margin-bottom: 8px; }
+  li > ul { margin-top: 8px; margin-bottom: 4px; }
+  code { font-family: 'JetBrains Mono', monospace; font-size: 0.88em; background: rgba(37,99,235,0.07); color: #1d4ed8; padding: 2px 6px; border-radius: 4px; }
+
+  blockquote {
+    border-left: 4px solid #0a0a0a; background: #fff; border-radius: 0 12px 12px 0;
+    padding: 18px 22px; margin: 20px 0 24px; font-size: 17px; font-weight: 500; color: #0a0a0a;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin: 16px 0 24px 0; font-size: 15px; }
+  th { background: #0a0a0a; color: #f9f8f4; padding: 12px 16px; text-align: left; font-weight: 600; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+  td { padding: 12px 16px; border-bottom: 1px solid #e8e4dc; vertical-align: top; }
+  tr:nth-child(even) { background: rgba(0,0,0,0.02); }
+  .table-wrap { overflow-x: auto; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: #2563eb; }
+  .warn { color: #dc2626; font-weight: 600; }
+  .good { color: #16a34a; font-weight: 600; }
+  td.nowrap { white-space: nowrap; font-weight: 600; }
+  td.check { width: 36px; color: #2563eb; font-size: 18px; }
+
+  .section-divider { border: none; border-top: 2px solid #e8e4dc; margin: 40px 0; }
+
+  .tip-box {
+    background: rgba(37,99,235,0.06); border-left: 4px solid #2563eb;
+    border-radius: 0 12px 12px 0; padding: 16px 20px; margin: 20px 0;
+    font-size: 15px; color: #1a1a1a;
+  }
+  .tip-box strong { color: #2563eb; }
+  .warn-box {
+    background: rgba(220,38,38,0.06); border-left: 4px solid #dc2626;
+    border-radius: 0 12px 12px 0; padding: 16px 20px; margin: 20px 0;
+    font-size: 15px;
+  }
+  .warn-box strong { color: #dc2626; }
+
+  /* Link card to the detailed roadmap */
+  html body a.roadmap-link {
+    display: flex; align-items: center; gap: 18px;
+    background: #fff; border: 1px solid #e8e4dc; border-radius: 14px;
+    padding: 20px 24px; margin: 0 0 36px; text-decoration: none; color: inherit;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  html body a.roadmap-link:hover { border-color: #2563eb; box-shadow: 0 4px 20px rgba(37,99,235,0.08); }
+  .roadmap-link .rl-icon { font-size: 28px; line-height: 1; }
+  .roadmap-link .rl-body { flex: 1; }
+  .roadmap-link .rl-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2563eb; margin-bottom: 2px; }
+  .roadmap-link .rl-title { font-size: 18px; font-weight: 800; color: #0a0a0a; margin-bottom: 2px; }
+  .roadmap-link .rl-sub { font-size: 14px; color: #6e6a64; }
+  .roadmap-link .rl-arrow { font-size: 20px; color: #2563eb; font-weight: 700; }
+
+  /* Phase marker between steps */
+  .phase {
+    margin: 56px 0 -24px; padding-top: 20px; border-top: 2px solid #0a0a0a;
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  }
+  .phase .phase-name { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #2563eb; }
+  .phase .phase-time { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #6e6a64; }
+
+  /* Step lead sentence and goal line */
+  .lead { font-size: 17px; color: #4a4741; margin-bottom: 16px; }
+  .goal {
+    background: #0a0a0a; color: #f9f8f4; border-radius: 12px;
+    padding: 16px 22px; margin: 20px 0 8px; font-size: 15px; line-height: 1.6;
+  }
+  .goal strong { color: #FFD700; font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; margin-right: 8px; }
+
+  .ships { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 24px; }
+  .ships span { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: #2563eb; background: rgba(37,99,235,0.07); border-radius: 6px; padding: 4px 10px; }
+
+  .footer { text-align: center; margin-top: 48px; padding-top: 24px; border-top: 2px solid #e8e4dc; color: #6e6a64; font-size: 14px; }
+  .footer .brand { color: #2563eb; font-weight: 700; }
+
+  @media (max-width: 640px) {
+    body { padding: 40px 16px; }
+    .header h1 { font-size: 30px; }
+    .roadmap-link { padding: 16px 18px; gap: 14px; }
+  }
+</style>
+<style id="ck-optin-css">
+  .optin-box{background:#0a0a0a;color:#f9f8f4;border-radius:16px;padding:34px 30px;margin:44px 0;text-align:center;font-family:'Inter',system-ui,sans-serif;}
+  .optin-box .optin-eyebrow{font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#7ba0f4;font-weight:700;margin-bottom:10px;}
+  .optin-box .optin-title{font-size:25px;font-weight:800;color:#fff;margin:0 0 10px;line-height:1.2;}
+  .optin-box .optin-sub{font-size:16px;color:#c9c6c0;max-width:600px;margin:0 auto 22px;line-height:1.6;}
+  .optin-box .optin-form{display:flex;gap:10px;max-width:540px;margin:0 auto;flex-wrap:wrap;justify-content:center;}
+  .optin-box .optin-input{flex:1;min-width:220px;padding:14px 18px;border-radius:10px;border:1px solid #333;background:#161616;color:#fff;font-size:16px;font-family:inherit;}
+  .optin-box .optin-input::placeholder{color:#888;}
+  .optin-box .optin-btn{padding:14px 26px;border-radius:10px;border:none;background:#2563eb;color:#fff;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;}
+  .optin-box .optin-btn:hover{background:#1d4ed8;}
+  .optin-box .optin-fineprint{font-size:13px;color:#888;margin-top:14px;}
+  .optin-box .optin-ok{display:none;font-size:17px;color:#4ade80;font-weight:600;line-height:1.6;padding:8px 0;}
+  .optin-box .optin-ok a{color:#7ba0f4;font-weight:700;}
+</style>
+<link rel="stylesheet" href="../assets/css/article-enhance.css">
+</head>
+<body>
+
+<a href="../" class="back">&larr; All resources</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Roadmap</div>
+  <h1>AI Engineer Roadmap (2026)</h1>
+  <div class="sub">Ten steps from your first Python script to an AI product people actually use. Build as you learn: every step ends with a goal you can check yourself against.</div>
+  <div class="byline">Dec 14, 2026 &middot; @Akshay</div>
+</div>
+
+<a class="roadmap-link btn" href="https://www.akshayratnawat.com/notes/roadmap/" target="_blank" rel="noopener">
+  <div class="rl-icon">&#128279;</div>
+  <div class="rl-body">
+    <div class="rl-eyebrow">Want the deep version?</div>
+    <div class="rl-title">Link to Detailed Roadmap</div>
+    <div class="rl-sub">The Agentic AI Engineer Roadmap: 4 phases, 46 sections, drop-in code, failure modes, a production readiness checklist and an annotated reading list.</div>
+  </div>
+  <div class="rl-arrow">&rarr;</div>
+</a>
+
+<p>This is the order I would learn AI engineering in if I were starting today. It is the short version: ten steps, each with a handful of things to learn and one goal that tells you when you are ready to move on. If you want the full depth behind any step, the <a href="https://www.akshayratnawat.com/notes/roadmap/" target="_blank" rel="noopener">detailed roadmap</a> covers it.</p>
+<p>It is about <strong>applied AI</strong>: building products with models that already exist, not training new ones from scratch. That is where most AI engineering work is today.</p>
+
+<h2 id="about-me">About me</h2>
+<p>I'm Akshay. I have no CS degree and I have spent seven years working on AI systems in big tech. On <strong>@SystemsByAkshay</strong> I research how production AI systems actually work and explain them simply, with sources you can check. Most bullets below link to a deeper post on this site or to the tool's official docs, so you can go one level down whenever you need to.</p>
+<p>The ordering, the time estimates and the "do this instead" advice are my take. Where a step leans on a published guide (Anthropic on agents, OpenAI on prompting versus RAG versus fine-tuning, OWASP on LLM security), it is linked inline and listed in the sources at the end.</p>
+
+<hr class="section-divider">
+
+<h2 id="introduction">Introduction</h2>
+<p>There are two kinds of jobs around models. One group builds the models: researchers and ML engineers who train, tune and evaluate them. The other group builds <em>with</em> the models, and that is the AI engineer.</p>
+<blockquote>An AI engineer is a software engineer who turns existing AI models into dependable software products: assistants, document tools and automations that people actually use.</blockquote>
+<p>Notice the word <strong>dependable</strong>. Calling a model API takes an afternoon. Making the result reliable, safe, affordable and deployed is the job, and it is why half of this roadmap is about engineering rather than models.</p>
+<p>We use <strong>Python</strong> throughout. The major model SDKs, frameworks and tools are Python first, so it is the path of least resistance. You do not need heavy math to start. If you want the useful slice anyway, read these alongside Phase 1: <a href="../intuition/linear-algebra/">linear algebra for AI</a> (vectors, embeddings and similarity), <a href="../intuition/gradients/">gradients</a> (how models learn), <a href="../intuition/math-for-ai-engineers/">the only math you need</a> and <a href="../intuition/statistics-for-ai-engineers/">the only statistics you need</a>.</p>
+
+<h3>The map: four phases, ten steps</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Phase</th><th>Steps</th><th>What you cover</th><th>Rough time</th></tr></thead>
+<tbody>
+<tr><td class="nowrap">1. Learn the craft</td><td class="mono">1 to 3</td><td>Engineering basics, LLM fundamentals, system design</td><td>6 to 8 weeks</td></tr>
+<tr><td class="nowrap">2. Build the system</td><td class="mono">4 to 6</td><td>Prompting, RAG or tuning, backend services, data and retrieval</td><td>6 to 8 weeks</td></tr>
+<tr><td class="nowrap">3. Make it reliable</td><td class="mono">7 to 9</td><td>Evaluation, security, cost and speed</td><td>4 to 6 weeks</td></tr>
+<tr><td class="nowrap">4. Ship and prove it</td><td class="mono">10</td><td>Deployment, three portfolio projects, mistakes to avoid</td><td>4 to 6 weeks</td></tr>
+</tbody>
+</table></div>
+<p>The times are rough. Your pace depends on what you already know, and someone who already writes production Python will move through Phase 1 much faster.</p>
+
+<!-- ============ PHASE 1 ============ -->
+<div class="phase"><span class="phase-name">Phase 1 &middot; Learn the craft</span><span class="phase-time">~6 to 8 weeks</span></div>
+
+<h2 id="step-1">Step 1: Start with solid engineering habits</h2>
+<p class="lead">Build the base every later step stands on: clean Python and the tools working engineers use every day.</p>
+<ul>
+<li>Get comfortable in <a href="https://docs.python.org/3/tutorial/" target="_blank" rel="noopener">Python</a>: syntax, functions, classes and handling errors.</li>
+<li>Pick an editor (<a href="https://code.visualstudio.com/docs/python/python-tutorial" target="_blank" rel="noopener">VS Code</a> or <a href="https://www.jetbrains.com/pycharm/" target="_blank" rel="noopener">PyCharm</a>) and give every project its own packages with <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a>, or pip and a virtual environment.</li>
+<li>Track your work with <a href="https://docs.github.com/en/get-started/start-your-journey/hello-world" target="_blank" rel="noopener">Git and GitHub</a>: branches, commits, merges and pull requests.</li>
+<li>Organize code into <a href="https://docs.python.org/3/tutorial/modules.html" target="_blank" rel="noopener">modules and packages</a>, and know how imports resolve.</li>
+<li>Write small tests with <a href="https://docs.pytest.org/" target="_blank" rel="noopener">pytest</a>, learn to use a debugger, and add <a href="https://docs.python.org/3/howto/logging.html" target="_blank" rel="noopener">logging</a> early.</li>
+<li>Keep API keys and settings out of your code with environment variables and <code>.env</code> files.</li>
+</ul>
+<div class="goal"><strong>Goal</strong> you can structure, run and version a small Python project cleanly.</div>
+
+<h2 id="step-2">Step 2: Understand LLMs as a builder</h2>
+<p class="lead">Know what the model does with your input before you build anything around it.</p>
+<ul>
+<li>Learn how models read text: <a href="../intuition/tokenization/">tokens</a> and the <a href="../system-design/context-engineering/#1-what-actually-fills-the-context-window">context window</a> limit what you can send and get back.</li>
+<li>Understand sampling settings such as <a href="../intuition/temperature/">temperature</a>: lower for consistent answers, higher for variety. Then see how temperature, top-k and top-p <a href="../intuition/temperature/#4-the-sampling-triad-how-parameters-compose">work together</a>.</li>
+<li>Compare models on capability, cost and speed, then choose the smallest one that does the job.</li>
+<li>Work through one provider's docs and SDK end to end (<a href="https://platform.openai.com/docs" target="_blank" rel="noopener">OpenAI</a> or <a href="https://platform.claude.com/docs" target="_blank" rel="noopener">Anthropic</a>): authentication, requests, responses and errors.</li>
+<li>Practice <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview" target="_blank" rel="noopener">prompting</a>: clear instructions, examples and a defined output format.</li>
+<li>Get reliable machine-readable output with <a href="https://platform.openai.com/docs/guides/structured-outputs" target="_blank" rel="noopener">structured outputs</a>. Under the hood, serving engines enforce the format with <a href="../system-design/vllm-decoded/#guided-decoding">guided decoding</a>.</li>
+<li>Try the other inputs models accept, such as images, audio and documents.</li>
+</ul>
+<div class="goal"><strong>Goal</strong> you can call a model from code, control its output, and explain the trade-offs behind your settings.</div>
+
+<h2 id="step-3">Step 3: Design before you code</h2>
+<p class="lead">Decide how the pieces fit, and where the model genuinely belongs.</p>
+<ul>
+<li>Survey what LLM systems are used for: document processing, assistants, content generation, workflow automation and multi-agent setups.</li>
+<li>Start with plain code and add a model only where judgment is needed. Anthropic's <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents</a> makes the same case: find the simplest solution possible, and only add complexity when it is needed.</li>
+<li>Know the parts every system shares: inputs, prompts, context, outputs and feedback loops. The <a href="../system-design/context-engineering/#2-the-5-layer-context-stack">5-layer context stack</a> shows what fills every model call.</li>
+<li>Learn <a href="../system-design/agent-stack/#2-the-tool-layer-the-llm-can-talk-it-can-t-act">tool calling</a>: the model picks a function, your code runs it, and the result goes back to the model. This is the basis of agents, and the <a href="../system-design/agent-stack/">5-component agent stack</a> shows everything an agent needs around the model.</li>
+<li>Use classic <a href="https://refactoring.guru/design-patterns" target="_blank" rel="noopener">design patterns</a> to keep flows clean:
+  <ul>
+  <li><strong>Chain of Responsibility</strong>, for a request that passes through steps until one handles it.</li>
+  <li><strong>Facade</strong>, to hide a messy subsystem behind one simple interface.</li>
+  <li><strong>Strategy</strong>, to swap models, prompts or retrievers without rewriting the flow.</li>
+  </ul>
+</li>
+<li>Try a framework like <a href="https://docs.langchain.com/oss/python/langgraph/overview" target="_blank" rel="noopener">LangGraph</a> or <a href="https://ai.pydantic.dev/" target="_blank" rel="noopener">PydanticAI</a>, then rebuild its core in plain code so you see what it hides.</li>
+<li>Draw the system as a block diagram that shows how data moves and where the model sits.</li>
+</ul>
+<div class="goal"><strong>Goal</strong> you can sketch a complete AI system and justify where the model belongs.</div>
+
+<!-- ============ PHASE 2 ============ -->
+<div class="phase"><span class="phase-name">Phase 2 &middot; Build the system</span><span class="phase-time">~6 to 8 weeks</span></div>
+
+<h2 id="step-4">Step 4: Choose prompting, RAG or fine-tuning</h2>
+<p class="lead">Start with prompting, then pick the next tool by the problem you actually have. Each one adds cost and complexity.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Approach</th><th>Reach for it when</th><th>What it costs you</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><span class="good">Prompting</span><br>start here</td><td>The model already knows enough. You need clearer instructions, examples or a fixed output format.</td><td>Minutes per iteration. Nothing to maintain except the prompt and its tests.</td></tr>
+<tr><td class="nowrap"><span class="mono">RAG</span><br>knowledge problem</td><td>Answers depend on your own or fast-changing data that the model has never seen.</td><td>An ingestion pipeline, a vector store, and retrieval evals to keep it honest.</td></tr>
+<tr><td class="nowrap"><span class="warn">Fine-tuning</span><br>last resort</td><td>You need a consistent style, format or behaviour at scale, and prompting falls short.</td><td>Training data, training runs, and re-evaluation every time the base model changes.</td></tr>
+</tbody>
+</table></div>
+<div class="tip-box"><strong>Sourced:</strong> OpenAI's guide to <a href="https://developers.openai.com/api/docs/guides/optimizing-llm-accuracy" target="_blank" rel="noopener">optimizing LLM accuracy</a> calls prompt engineering "typically the best place to start", and warns against treating the rest as a straight line. RAG and fine-tuning are levers that solve different things: retrieval fixes what the model does not know, fine-tuning fixes how consistently it behaves. Diagnose which problem you have before you pick one.</div>
+<p>If you do fine-tune, LoRA is the usual starting point. <a href="../intuition/linear-algebra/#svd-and-lora">SVD and LoRA</a> explains why it works, and the <a href="../system-design/ai-metrics-that-lie/#fine-tuning-did-it-learn-the-task-without-breaking-the-rest">fine-tuning metrics</a> show how to check that the model did not forget everything else.</p>
+<div class="goal"><strong>Goal</strong> you can explain why you reached for prompting, retrieval or tuning on a given problem.</div>
+
+<h2 id="step-5">Step 5: Turn prototypes into services</h2>
+<p class="lead">Move from scripts on your laptop to software other systems can call.</p>
+<ul>
+<li>Expose your logic through an API with <a href="https://fastapi.tiangolo.com/" target="_blank" rel="noopener">FastAPI</a> and validate data with <a href="https://docs.pydantic.dev/" target="_blank" rel="noopener">Pydantic</a>.</li>
+<li>Handle slow work with async code and background workers such as <a href="https://docs.celeryq.dev/" target="_blank" rel="noopener">Celery</a>.</li>
+<li>Package everything with <a href="https://docs.docker.com/get-started/" target="_blank" rel="noopener">Docker</a> so it runs the same everywhere.</li>
+<li>Store data in <a href="https://www.postgresql.org/docs/" target="_blank" rel="noopener">PostgreSQL</a> and change the schema safely with migrations (<a href="https://alembic.sqlalchemy.org/" target="_blank" rel="noopener">Alembic</a>).</li>
+<li>Learn how queues, jobs and APIs talk to each other in an event-driven design.</li>
+<li>Load configuration and secrets from the environment, never from source code.</li>
+<li>Learn <a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener">MCP servers</a> as a standard way to give your app new tools.</li>
+</ul>
+<div class="goal"><strong>Goal</strong> you can run a containerized API with a database that other software can call.</div>
+
+<h2 id="step-6">Step 6: Ground answers in your own data</h2>
+<p class="lead">Good retrieval depends as much on data preparation as on the model.</p>
+<ul>
+<li>Know what retrieval-augmented generation (RAG) is, and why grounding answers in documents makes them easier to trust and check.</li>
+<li>Prepare messy sources: parse PDFs and web pages, clean the text, and attach metadata.</li>
+<li>Chunk documents sensibly and turn the chunks into <a href="../intuition/linear-algebra/#vectors-and-embeddings">embeddings</a>.</li>
+<li>Store vectors in a database such as <a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector</a>, <a href="https://docs.trychroma.com/" target="_blank" rel="noopener">Chroma</a>, <a href="https://lancedb.github.io/lancedb/" target="_blank" rel="noopener">LanceDB</a> or <a href="https://docs.weaviate.io/weaviate" target="_blank" rel="noopener">Weaviate</a>. If you already run Postgres from Step 5, pgvector is the easy first choice.</li>
+<li>Build an ingestion pipeline that keeps the index up to date, and learn <a href="../system-design/rag-safe-updates/">how to ship index updates without breaking production</a>.</li>
+<li>Combine <a href="../intuition/linear-algebra/#dot-product-and-cosine-similarity">similarity search</a> with keyword search (hybrid search).</li>
+<li>Lift quality with query rewriting, re-ranking and <a href="https://www.anthropic.com/news/contextual-retrieval" target="_blank" rel="noopener">extra context for each chunk</a>. Retrieval is where <a href="../system-design/context-engineering/#4-layer-3-retrieved-knowledge-is-where-quality-is-won-or-lost">answer quality is won or lost</a>.</li>
+<li>Query structured data too: learn SQL and let the model use it through a tool.</li>
+</ul>
+<div class="tip-box"><strong>Sourced:</strong> in Anthropic's <a href="https://www.anthropic.com/news/contextual-retrieval" target="_blank" rel="noopener">contextual retrieval</a> tests, the top-20 retrieval failure rate fell from 5.7% to 3.7% when each chunk got extra context before embedding, to 2.9% when they added keyword search (BM25) on top, and to 1.9% with re-ranking. That is a 67% cut in failed retrievals without touching the model.</div>
+<div class="goal"><strong>Goal</strong> you can answer questions from your own documents and show where each answer came from.</div>
+
+<!-- ============ PHASE 3 ============ -->
+<div class="phase"><span class="phase-name">Phase 3 &middot; Make it reliable</span><span class="phase-time">~4 to 6 weeks</span></div>
+
+<h2 id="step-7">Step 7: Measure before you trust</h2>
+<p class="lead">LLM output varies, so judge every change with evidence, not impressions.</p>
+<ul>
+<li>Start with a small test set of real questions, including ones that failed before.</li>
+<li>Define "good": task success, faithfulness to sources, valid format, speed and cost. For pass/fail checks, know <a href="../intuition/statistics-for-ai-engineers/#9-precision-recall-f1-roc-auc">precision, recall and F1</a>.</li>
+<li>Score outputs three ways: code checks, human review, and an <a href="../system-design/ai-metrics-that-lie/#llm-judges-can-you-trust-the-judge-itself">LLM judge</a> that you spot-check yourself.</li>
+<li>For RAG, measure <a href="../system-design/ai-metrics-that-lie/#rag-did-it-find-the-right-thing-and-did-it-use-it">retrieval separately from generation</a> so you know which part failed.</li>
+<li>For agents, run each task more than once. One lucky success hides inconsistency, which is what <a href="../system-design/ai-metrics-that-lie/#agents-does-it-finish-the-job-every-time">pass^k</a> measures. If you build agent skills, <a href="../system-design/agent-skill-evals/">test them like code</a>.</li>
+<li>Re-run the test set after every prompt, model or code change to catch regressions. Compare runs <a href="../intuition/statistics-for-ai-engineers/#8-hypothesis-testing-a-b-testing">properly</a>, so noise does not look like progress.</li>
+<li>Trace each request end to end with a tool like <a href="https://langfuse.com/docs" target="_blank" rel="noopener">Langfuse</a>: inputs, outputs, latency and token cost. Here is <a href="../system-design/agent-stack/#5-observability-you-can-t-debug-what-you-can-t-trace">what to trace and why</a>.</li>
+<li>Add error tracking (for example <a href="https://docs.sentry.io/" target="_blank" rel="noopener">Sentry</a>) and feed real failures back into the test set. Real traffic drifts away from your test set over time (<a href="../intuition/statistics-for-ai-engineers/#10-distribution-shift">distribution shift</a>).</li>
+</ul>
+<div class="warn-box"><strong>Watch the noise:</strong> 80% accuracy on 200 examples has a 95% confidence interval of roughly 74.5% to 85.5%. A three-point "improvement" on a set that size can be pure noise. The math is in <a href="../intuition/statistics-for-ai-engineers/#7-central-limit-theorem-and-confidence-intervals">confidence intervals</a> and <a href="../system-design/ai-metrics-that-lie/#ai-evals-can-you-trust-the-number-you-just-measured">36 AI metrics, and where each one lies to you</a>.</div>
+<div class="goal"><strong>Goal</strong> you can say whether a change made the system better or worse, with evidence.</div>
+
+<h2 id="step-8">Step 8: Design for misuse from the start</h2>
+<p class="lead">Anything the model reads can try to steer it, and anything it can do can be abused.</p>
+<ul>
+<li>Assume users and documents can carry prompt injection: treat all user and retrieved text as untrusted. It is number one on the <a href="https://genai.owasp.org/llm-top-10/" target="_blank" rel="noopener">OWASP Top 10 for LLM Applications</a>. Catch it with an <a href="../system-design/llm-guardrails/#2-input-guard-stop-the-attack-before-the-model-sees-it">input guard</a> before the model sees it.</li>
+<li>Give tools least privilege: the narrowest permissions, plus a confirmation step for risky actions. OWASP lists the failure mode as "excessive agency". Enforce it in a <a href="../system-design/agent-stack/#4-the-policy-engine-prompts-are-suggestions-architecture-is-law">policy engine</a>, not in the prompt.</li>
+<li>Enforce access control before retrieval, so people only get documents they are allowed to see.</li>
+<li>Detect and mask personal data (PII), for example with <a href="https://github.com/microsoft/presidio" target="_blank" rel="noopener">Presidio</a>, and decide what you send to model providers.</li>
+<li>Validate outputs with an <a href="../system-design/llm-guardrails/#4-output-guard-after-the-model-before-the-user">output guard</a>: format, policy, and consistency with your sources.</li>
+<li>Plan the fallback: block, flag, escalate to a human, or return a safe default message. The <a href="../system-design/llm-guardrails/">guardrails breakdown</a> shows where each check sits.</li>
+<li>Rate-limit per user and per key. Runaway agent loops and abuse can attack your bill instead of your data, which the gateway post calls <a href="../system-design/llm-gateway/#3-the-rate-limiter-denial-of-wallet-is-a-real-attack">denial of wallet</a>.</li>
+<li>Keep secrets out of prompts and logs. Log enough to investigate, not enough to leak. See <a href="../system-design/llm-gateway/#5-audit-and-observability-log-what-matters-scrub-what-doesn-t">what to log and what to scrub</a>.</li>
+</ul>
+<div class="goal"><strong>Goal</strong> you can name the main ways your system could be attacked or leak data, with a defence for each.</div>
+
+<h2 id="step-9">Step 9: Make it fast and affordable</h2>
+<p class="lead">A great demo that is slow or expensive will not survive real traffic.</p>
+<ul>
+<li>Measure first: record cost per request and latency for every call. Attribute cost to each team or feature with <a href="../system-design/llm-gateway/#4-cost-attribution-chargeback-changes-behavior">cost attribution</a>, and read latency as <a href="../system-design/ai-metrics-that-lie/#llm-serving-how-long-does-the-user-wait-and-what-does-it-cost">p95 and p99, not the average</a>.</li>
+<li>Send easy tasks to a smaller, cheaper model and keep the large one for hard cases. An <a href="../system-design/llm-gateway/#2-the-router-10ms-of-overhead-40-cost-reduction">LLM gateway router</a> is where this usually lives.</li>
+<li>Shorten prompts, trim context with a <a href="../system-design/context-engineering/">token budget per layer</a>, and set sensible token limits.</li>
+<li>Cache repeated prompts (<a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">prompt caching</a>, or <a href="../system-design/vllm-decoded/#prefix-caching">prefix caching</a> if you self-host), embeddings and answers.</li>
+<li>Run non-urgent work in batches or in the background. OpenAI's <a href="https://developers.openai.com/api/docs/guides/batch" target="_blank" rel="noopener">Batch API</a>, for example, costs 50% less than synchronous calls.</li>
+<li>Stream responses so users see progress sooner.</li>
+<li>If you self-host open models, learn how an inference engine gets its speed. <a href="../system-design/vllm-decoded/">vLLM, decoded</a> walks through batching, caching and speculative decoding.</li>
+<li>Re-run your evals after each optimization to confirm quality held.</li>
+</ul>
+<div class="goal"><strong>Goal</strong> you can show per-request cost and speed, and reduce both without hurting quality.</div>
+
+<!-- ============ PHASE 4 ============ -->
+<div class="phase"><span class="phase-name">Phase 4 &middot; Ship and prove it</span><span class="phase-time">~4 to 6 weeks</span></div>
+
+<h2 id="step-10">Step 10: Put it in front of users</h2>
+<p class="lead">A project only counts once someone else can open it.</p>
+<ul>
+<li>Choose one cloud (AWS, Azure, GCP, Hetzner or DigitalOcean) and learn its basics well.</li>
+<li>Start with a plain virtual machine or a container service before managed extras.</li>
+<li>Deploy your Docker image there.</li>
+<li>Serve over HTTPS, for example with <a href="https://caddyserver.com/docs/" target="_blank" rel="noopener">Caddy</a>.</li>
+<li>Collect logs and metrics, and set up health checks and alerts.</li>
+<li>Store secrets in the platform, not in the repository.</li>
+<li>Automate releases with CI/CD using <a href="https://docs.github.com/en/actions" target="_blank" rel="noopener">GitHub Actions</a>.</li>
+<li>Watch cost, speed and reliability after launch, and <a href="../system-design/rag-safe-updates/#how-to-track-it-watch-the-answers-not-the-servers">watch the answers, not just the servers</a>.</li>
+</ul>
+<div class="goal"><strong>Goal</strong> you can release, monitor and update your app without manual heroics.</div>
+
+<hr class="section-divider">
+
+<h2 id="portfolio-projects">Prove it: three portfolio projects</h2>
+<p>Each project should be deployed, documented and measured. Between them, the three cover every step above.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>#</th><th>Project</th><th>What it does</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="mono">01</td><td class="nowrap">Document Q&amp;A assistant</td><td>Ask questions across a folder of PDFs and get answers with source citations.</td><td><a href="../system-design/rag-safe-updates/">RAG</a>, data prep, <a href="../system-design/ai-metrics-that-lie/">evals</a></td></tr>
+<tr><td class="mono">02</td><td class="nowrap">Workflow automation agent</td><td>Reads incoming requests, calls tools, updates a system, and hands off to a human when unsure.</td><td><a href="../system-design/agent-stack/">Tool calling</a>, backend, <a href="../system-design/llm-guardrails/">guardrails</a></td></tr>
+<tr><td class="mono">03</td><td class="nowrap">Monitored production app</td><td>Deploy one of the above with CI/CD, plus tracing and a cost and quality dashboard.</td><td>Deployment, <a href="../system-design/agent-stack/#5-observability-you-can-t-debug-what-you-can-t-trace">observability</a>, <a href="../system-design/llm-gateway/">cost</a></td></tr>
+</tbody>
+</table></div>
+<p><strong>Every project ships with:</strong></p>
+<div class="ships"><span>Repo</span><span>README</span><span>Live demo</span><span>Eval results</span></div>
+
+<hr class="section-divider">
+
+<h2 id="common-mistakes">Common mistakes to avoid</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Mistake</th><th>Why it hurts</th><th>Do this instead</th></tr></thead>
+<tbody>
+<tr><td class="nowrap warn">Frameworks first</td><td>Skipping fundamentals leaves you stuck when the abstraction breaks.</td><td>Learn the basics, then rebuild the core of a framework yourself.</td></tr>
+<tr><td class="nowrap warn">Shipping without evals</td><td>You cannot tell if a prompt tweak helped or hurt.</td><td>Keep a test set and re-run it on every change, with <a href="../system-design/ai-metrics-that-lie/#what-to-do-with-this-on-monday">metrics paired so one catches the other</a>.</td></tr>
+<tr><td class="nowrap warn">Demos that never deploy</td><td>A notebook is not a product.</td><td>Get every project online, however small.</td></tr>
+<tr><td class="nowrap warn">Stuffing the context</td><td>More text means higher cost and often worse answers.</td><td>Retrieve only what the task needs. It is the first of the <a href="../system-design/context-engineering/#6-the-three-failure-modes">three context failure modes</a>.</td></tr>
+<tr><td class="nowrap warn">Cost and security later</td><td>Both are painful to retrofit.</td><td>Measure cost and assume misuse from day one, with a <a href="../system-design/llm-gateway/">gateway</a> and <a href="../system-design/llm-guardrails/">guardrails</a>.</td></tr>
+<tr><td class="nowrap warn">Courses over building</td><td>Watching is not learning.</td><td>Build something small after every step.</td></tr>
+</tbody>
+</table></div>
+
+<hr class="section-divider">
+
+<h2 id="conclusion">Conclusion</h2>
+<p>If you follow this roadmap step by step:</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>You will</th><th>Steps</th></tr></thead>
+<tbody>
+<tr><td class="check">&#9744;</td><td>Be fluent in Python and everyday engineering tooling</td><td class="mono">1</td></tr>
+<tr><td class="check">&#9744;</td><td>Understand LLMs and design systems around them</td><td class="mono">2 to 3</td></tr>
+<tr><td class="check">&#9744;</td><td>Choose prompting, RAG or tuning deliberately</td><td class="mono">4</td></tr>
+<tr><td class="check">&#9744;</td><td>Build backends grounded in your own data</td><td class="mono">5 to 6</td></tr>
+<tr><td class="check">&#9744;</td><td>Test, secure and cost-control what you build</td><td class="mono">7 to 9</td></tr>
+<tr><td class="check">&#9744;</td><td>Ship three projects you can demo</td><td class="mono">10</td></tr>
+</tbody>
+</table></div>
+<p>None of this needs a perfect plan or a perfect course. It needs a loop: learn a little, build something small, put it online, measure it, and go again. Three deployed projects with eval results say more about what you can do than any certificate.</p>
+<p>When you want more depth on a phase, the <a href="https://www.akshayratnawat.com/notes/roadmap/" target="_blank" rel="noopener">detailed roadmap</a> goes further: drop-in code for the LLM client and agent loop, the failure modes in the order they hit you, a production readiness checklist and an annotated reading list.</p>
+<p>Which step are you on right now?</p>
+
+<a class="roadmap-link btn" href="https://www.akshayratnawat.com/notes/roadmap/" target="_blank" rel="noopener">
+  <div class="rl-icon">&#128279;</div>
+  <div class="rl-body">
+    <div class="rl-eyebrow">Go deeper</div>
+    <div class="rl-title">Link to Detailed Roadmap</div>
+    <div class="rl-sub">The Agentic AI Engineer Roadmap: Foundations, Production RAG, Agents and Production Systems.</div>
+  </div>
+  <div class="rl-arrow">&rarr;</div>
+</a>
+
+<hr class="section-divider">
+
+<h2 id="go-deeper">Go deeper: every post behind this roadmap</h2>
+<p>Each step above links to a longer post on this site. Here they all are in one place, with the steps they back up.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Post</th><th>What it covers</th><th>Steps</th></tr></thead>
+<tbody>
+<tr><td><a href="../intuition/linear-algebra/">Linear Algebra for AI</a></td><td>Vectors, embeddings, cosine similarity, and the SVD behind LoRA.</td><td class="mono">Background, 4, 6</td></tr>
+<tr><td><a href="../intuition/gradients/">Gradients for AI</a></td><td>How models learn: gradients, gradient descent, learning rate, vanishing gradients.</td><td class="mono">Background</td></tr>
+<tr><td><a href="../intuition/math-for-ai-engineers/">The Only Math You Need to Become an AI Engineer</a></td><td>Chain rule, Jacobians, Taylor series, Hessians and saddle points.</td><td class="mono">Background</td></tr>
+<tr><td><a href="../intuition/statistics-for-ai-engineers/">The Only Statistics You Need to Become an AI Engineer</a></td><td>The 10 concepts that do most of the work, from confidence intervals to distribution shift.</td><td class="mono">Background, 7</td></tr>
+<tr><td><a href="../intuition/tokenization/">Tokenization: How LLMs Actually Read Text</a></td><td>Byte-pair encoding, the language tax, and where tokens break in production.</td><td class="mono">2</td></tr>
+<tr><td><a href="../intuition/temperature/">Temperature Settings Reference Card</a></td><td>Temperature, top-k and top-p, with production settings by task.</td><td class="mono">2</td></tr>
+<tr><td><a href="../system-design/context-engineering/">Context Engineering: The 5-Layer Stack</a></td><td>What fills every context window, token budgets, and the three failure modes.</td><td class="mono">2, 3, 6, 9</td></tr>
+<tr><td><a href="../system-design/agent-stack/">The 5-Component Agent Stack</a></td><td>Orchestrator, tools, memory, policy engine and observability.</td><td class="mono">3, 7, 8</td></tr>
+<tr><td><a href="../system-design/rag-safe-updates/">Your RAG Knowledge Base Changes Every Week</a></td><td>Ship index updates without breaking production, and catch stale answers.</td><td class="mono">6, 10</td></tr>
+<tr><td><a href="../system-design/ai-metrics-that-lie/">36 AI Metrics, and Where Each One Lies to You</a></td><td>The formula and the blind spot for every metric across RAG, serving, agents, fine-tuning, evals and judges.</td><td class="mono">4, 7, 9</td></tr>
+<tr><td><a href="../system-design/agent-skill-evals/">Agent Skill Evals</a></td><td>How to test agent skills like code, with a two-file eval harness.</td><td class="mono">7</td></tr>
+<tr><td><a href="../system-design/llm-guardrails/">LLM Guardrails Architecture</a></td><td>Input, prompt and output guards, mapped to the OWASP LLM Top 10.</td><td class="mono">8</td></tr>
+<tr><td><a href="../system-design/llm-gateway/">The LLM Gateway</a></td><td>Auth, routing, rate limits, cost attribution and audit logging.</td><td class="mono">8, 9</td></tr>
+<tr><td><a href="../system-design/vllm-decoded/">vLLM, Decoded</a></td><td>How an inference engine gets fast: batching, caching, speculative decoding and more.</td><td class="mono">2, 9</td></tr>
+</tbody>
+</table></div>
+<p>When you start interviewing, the <a href="../interview-questions/">AI engineering interview questions bank</a> has real questions on RAG, evals, serving, fine-tuning, agents and cost, filterable by topic. Everything else lives on the <a href="../">resources page</a>.</p>
+
+<hr class="section-divider">
+
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents</a>, Anthropic. Start with the simplest solution and call LLM APIs directly before reaching for frameworks.</li>
+<li><a href="https://developers.openai.com/api/docs/guides/optimizing-llm-accuracy" target="_blank" rel="noopener">Optimizing LLM accuracy</a>, OpenAI. Prompting first; RAG and fine-tuning solve different problems.</li>
+<li><a href="https://www.anthropic.com/news/contextual-retrieval" target="_blank" rel="noopener">Introducing Contextual Retrieval</a>, Anthropic. The retrieval failure-rate numbers in Step 6.</li>
+<li><a href="https://genai.owasp.org/llm-top-10/" target="_blank" rel="noopener">OWASP Top 10 for LLM Applications (2025)</a>. Prompt injection (LLM01) and excessive agency (LLM06).</li>
+<li><a href="https://developers.openai.com/api/docs/guides/batch" target="_blank" rel="noopener">Batch API</a>, OpenAI. The 50% batch discount in Step 9.</li>
+</ul>
+<p>Tool links point to each project's official documentation. The confidence-interval figure in Step 7 is the standard formula, worked through in the metrics post linked there.</p>
+
+<!-- ck-optin -->
+<div class="optin-box">
+  <div class="optin-eyebrow">Free Resource</div>
+  <div class="optin-title">Want breakdowns like this every week?</div>
+  <p class="optin-sub">Join The Weekly Decode - production patterns, eval frameworks, and system design breakdowns. One email, no fluff.</p>
+  <form class="optin-form ck-roadmap-form" action="https://app.kit.com/forms/9592219/subscriptions" method="post">
+    <input class="optin-input" type="email" name="email_address" placeholder="you@email.com" aria-label="Email address" required>
+    <button class="optin-btn" type="submit">Send me The Weekly Decode &#8594;</button>
+  </form>
+  <div class="optin-ok">You are in. Check your email to confirm. <a href="https://akshayratnawat.github.io/systemsbyakshay-resources/" target="_blank" rel="noopener">Browse all resources &#8594;</a></div>
+  <div class="optin-fineprint">No spam. Unsubscribe anytime.</div>
+</div>
+<!-- /ck-optin -->
+
+<div class="footer">
+  <p>Built by <span class="brand">@systemsbyakshay</span> - AI Engineer Roadmap</p>
+  <p>Learn a little, build a lot, ship small and often. See you in prod.</p>
+</div>
+
+<script id="ck-optin-js">
+(function(){
+  var R="https://akshayratnawat.github.io/systemsbyakshay-resources/";
+  var forms=document.querySelectorAll(".ck-roadmap-form");
+  forms.forEach(function(f){
+    f.addEventListener("submit",function(e){
+      e.preventDefault();
+      var win=window.open("about:blank","_blank");
+      fetch(f.action,{method:"POST",body:new FormData(f),mode:"cors"}).then(function(){
+        if(win){win.location=R;}
+        var box=f.closest(".optin-box");
+        f.style.display="none";
+        var ok=box.querySelector(".optin-ok"); if(ok){ok.style.display="block";}
+      }).catch(function(){ if(win){win.close();} f.submit(); });
+    });
+  });
+})();
+</script>
+<script src="../assets/js/article-enhance.js" defer></script>
+</body>
+</html>
