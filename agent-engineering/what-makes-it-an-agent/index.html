@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What Makes It an Agent? | @systemsbyakshay</title>
+<meta name="description" content="Lesson 1 of the agent engineering course: who picks the next step, how the loop runs, and when you should not build an agent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .lane{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-top:1px solid #f0ede6}
+  .lane strong{font-size:15px}.chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;opacity:.25;transition:opacity .4s,background .4s}
+  .chip.show{opacity:1}.chip.model.show{background:#dbe6ff}.chip.ok.show{background:#d3f0dc}.chip.bad.show{background:#fbdcdc}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:520px){.lane{grid-template-columns:1fr;gap:6px}}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 1</div>
+  <h1>What Makes It an Agent?</h1>
+  <div class="sub">One question separates an agent from everything else: who picks the next step?</div>
+  <div class="byline">About 12 minutes &middot; No API key needed</div>
+</div>
+
+<p>An accounts clerk gets an invoice from Norbury Paper for 412. Before anyone pays it, the clerk has to find the purchase order it belongs to and check that the two agree. Most days that takes a minute. Then an invoice turns up with the order number left blank.</p>
+<p>Nobody wrote a procedure for that. The clerk searches by supplier name, finds one order for the same amount, and matches them. If there had been two orders, they would have emailed the buyer.</p>
+<p>That small moment, looking at what just came back and choosing what to do next, is the thing we are going to build. This invoice desk is our example for the whole course.</p>
+
+<h2>1. The Test: Who Picks the Next Step?</h2>
+<p>You can put a language model into software in three ways. The model can be identical in all three. What changes is who holds the steering wheel.</p>
+<div class="table-wrap"><table>
+<tr><th>Build</th><th>Who picks the next step</th><th>On the invoice desk</th></tr>
+<tr><td><strong>Single call</strong></td><td>There is no next step</td><td>Pull the supplier, date and total out of a PDF</td></tr>
+<tr><td><strong>Workflow</strong></td><td>You did, when you wrote the code</td><td>Extract, look up the order number, compare totals, file it</td></tr>
+<tr><td><strong>Agent</strong></td><td>The model does, while it runs</td><td>Work out where an invoice belongs when the usual lookup fails</td></tr>
+</table></div>
+<p>Anthropic draws the same line in <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents</a>: workflows follow code paths set in advance, and agents direct their own process and tool use.</p>
+<p>Try it. Send a normal invoice through all three, then send the one with no order number.</p>
+
+<div class="fig" id="lanes">
+  <div class="fig-title">Same invoice, three builds</div>
+  <p class="fig-note">Blue steps were chosen by the model. Grey steps were fixed in code.</p>
+  <div class="ctrls"><button id="normal" aria-pressed="true">Normal invoice</button><button id="blank" aria-pressed="false">Order number missing</button></div>
+  <div id="lanebox" aria-live="polite"></div>
+</div>
+
+<p>On the normal invoice, the workflow wins. It gets the right answer with no model deciding anything along the way, so it is cheaper, faster and easier to test. The agent only earns its place on the second invoice.</p>
+
+<h2>2. The Loop</h2>
+<p>Under the hood an agent is a loop with three moves:</p>
+<ol>
+<li><strong>Decide.</strong> The model reads the goal and everything that has happened so far, then names one action.</li>
+<li><strong>Act.</strong> Your code runs that action. All the model can do is ask. Your code holds the keys, so it can refuse.</li>
+<li><strong>Observe.</strong> The result goes into the history, and the model decides again with one more fact than it had before.</li>
+</ol>
+<p>The third move matters most. Without it the model is guessing at what probably happened. With it, each decision rests on something real.</p>
+
+<div class="fig">
+  <div class="fig-title">Watch the loop run</div>
+  <p class="fig-note">Pick a case, then play it or step through. These runs are scripted so you can replay them.</p>
+  <div class="ctrls" id="cases"></div>
+  <svg viewBox="5 5 480 195" style="max-width:600px;margin:0 auto" role="img" aria-label="A loop from Decide to Act to Observe and back to Decide, with an exit from Decide to Finish">
+    <path class="wire" id="w-act" d="M265 55H325"/><path class="wire" id="w-observe" d="M440 85V150H400"/><path class="wire" id="w-decide" d="M250 150H190V85"/>
+    <path class="wire" id="w-finish" d="M115 55H75V130" stroke-dasharray="5 5"/>
+    <g class="node" id="n-decide"><rect x="115" y="25" width="150" height="60" rx="12"/><text x="190" y="52">Decide</text><text class="s" x="190" y="71">the model</text></g>
+    <g class="node" id="n-act"><rect x="325" y="25" width="150" height="60" rx="12"/><text x="400" y="52">Act</text><text class="s" x="400" y="71">your code</text></g>
+    <g class="node" id="n-observe"><rect x="250" y="120" width="150" height="60" rx="12"/><text x="325" y="147">Observe</text><text class="s" x="325" y="166">add to history</text></g>
+    <g class="node" id="n-finish"><rect x="15" y="130" width="120" height="60" rx="12"/><text x="75" y="157">Finish</text><text class="s" x="75" y="176">or ask a person</text></g>
+    <circle id="ball" r="9" style="transform:translate(190px,25px)"/>
+  </svg>
+  <div class="ctrls" style="margin:12px 0 0"><button class="go" id="play">Play</button><button id="step">Step</button><button id="reset">Reset</button></div>
+  <ol id="log" aria-live="polite"></ol>
+</div>
+
+<h2>3. Build It in 30 Lines</h2>
+<p>Here is the whole idea in plain Python. The <code>decide</code> function stands in for a model so that you can run this without an account. Everything around it is the real shape of an agent.</p>
+<pre><code>INVOICE = {&quot;id&quot;: &quot;INV-88&quot;, &quot;supplier&quot;: &quot;Norbury Paper&quot;, &quot;po&quot;: None, &quot;total&quot;: 412}
+ORDERS = [{&quot;po&quot;: &quot;PO-310&quot;, &quot;supplier&quot;: &quot;Norbury Paper&quot;, &quot;total&quot;: 412}]
+
+def find_orders(supplier):
+    return [o for o in ORDERS if o[&quot;supplier&quot;] == supplier]
+
+TOOLS = {&quot;find_orders&quot;: find_orders}
+
+def decide(history):
+    &quot;&quot;&quot;Stand-in for a model call. Swap in a real model here.&quot;&quot;&quot;
+    last = history[-1]
+    if last[&quot;type&quot;] == &quot;goal&quot;:
+        return {&quot;tool&quot;: &quot;find_orders&quot;, &quot;args&quot;: {&quot;supplier&quot;: INVOICE[&quot;supplier&quot;]}}
+    if len(last[&quot;result&quot;]) == 1 and last[&quot;result&quot;][0][&quot;total&quot;] == INVOICE[&quot;total&quot;]:
+        return {&quot;finish&quot;: f&quot;Match {INVOICE[&#x27;id&#x27;]} to {last[&#x27;result&#x27;][0][&#x27;po&#x27;]}&quot;}
+    return {&quot;finish&quot;: f&quot;Ask a person about {INVOICE[&#x27;id&#x27;]}&quot;}
+
+def run(goal, max_steps=5):
+    history = [{&quot;type&quot;: &quot;goal&quot;, &quot;text&quot;: goal}]
+    for _ in range(max_steps):
+        choice = decide(history)                          # decide
+        if &quot;finish&quot; in choice:
+            return choice[&quot;finish&quot;]
+        result = TOOLS[choice[&quot;tool&quot;]](**choice[&quot;args&quot;])  # act
+        history.append({&quot;type&quot;: &quot;result&quot;, &quot;result&quot;: result})  # observe
+    return &quot;Stopped: step limit reached. Handing to a person.&quot;
+
+print(run(&quot;Match this invoice to a purchase order&quot;))</code></pre>
+<p>It prints <code>Match INV-88 to PO-310</code>. Now add a second Norbury Paper order to <code>ORDERS</code> and run it again. It stops and asks for a person, and you did not touch <code>run</code> at all.</p>
+<div class="tip-box"><strong>Look at what is missing:</strong> there is no framework here. Frameworks add sessions, retries, streaming and tracing around this loop, and we will use one later. When something breaks, this is still the part you will be debugging.</div>
+
+<h2>4. An Agent Needs a Way to Stop</h2>
+<p>A <code>for</code> loop over a list ends by itself. This one ends when a model says so, and a model can keep asking for the same search forever. So every agent needs three exits:</p>
+<ul>
+<li><strong>Done.</strong> The goal is met, and ideally something other than the model can confirm it. Here, the totals agree.</li>
+<li><strong>Stuck.</strong> The evidence is unclear, so a person takes over. This is a good outcome, so design for it.</li>
+<li><strong>Out of budget.</strong> A hard cap on steps, time or money that lives in your code and not in the prompt.</li>
+</ul>
+<div class="warn-box"><strong>Common mistake:</strong> writing "stop after five attempts" in the prompt and calling it a limit. That is a request. <code>max_steps</code> is a limit.</div>
+
+<h2>5. Why Long Runs Go Wrong</h2>
+<p>Freedom has a price. Every extra step is another chance to pick badly, and a bad result feeds the next decision. Move the sliders to see how quickly it adds up.</p>
+<div class="fig">
+  <div class="fig-title">How many runs get every step right?</div>
+  <label for="acc">Each step is right <b id="accv"></b> of the time</label><input type="range" id="acc" min="80" max="99" value="95">
+  <label for="len">The run takes <b id="lenv"></b> steps</label><input type="range" id="len" min="1" max="20" value="10">
+  <div class="grid" id="grid" aria-hidden="true"></div>
+  <p id="out" aria-live="polite" style="margin:0"></p>
+</div>
+<p>This is a simplified model: it treats steps as independent and assumes no mistake is ever fixed. Real agents can notice an error and recover, which is exactly why the observe step and good checks are worth so much. The direction still holds. Shorter runs with a check in the middle beat long ones without.</p>
+
+<h2>6. Should This Be an Agent?</h2>
+<p>Ask these in order, and stop at the first yes.</p>
+<ol>
+<li><strong>Can one model call do it?</strong> Then make one call.</li>
+<li><strong>Can you draw the steps before you see the input?</strong> Then write a workflow.</li>
+<li><strong>Is a wrong action expensive and hard to undo, with nobody checking?</strong> Then don't automate that action yet. Let the system propose, and let a person approve.</li>
+<li><strong>Does the next step really depend on what the last one found?</strong> Now you have a job for an agent.</li>
+</ol>
+<p>Most good systems mix them. Our invoice desk will send ordinary invoices down a workflow, and call the agent only for the odd ones.</p>
+
+<h2>7. Check Yourself</h2>
+<details><summary>A support bot sorts each message into one of four queues, then sends a template. Is it an agent?</summary><p>No. The model makes a choice, but the path was fixed in advance: sort, then send. It is a workflow with a model inside it.</p></details>
+<details><summary>Your agent calls the same search six times with the same input. Which part do you fix first?</summary><p>Put a cap in the code so that it can't run away. Then look at what the search returned. An empty list with no explanation gives the model nothing to change its mind with. "No orders for that supplier, try the parent company" does.</p></details>
+<details><summary>Where would you use an agent in your own work, and what is its "stuck" exit?</summary><p>If you can't name who takes over when it is stuck, settle that before you write any code.</p></details>
+
+<div class="goal"><strong>Goal</strong>Take one task you do every week. Say whether it is a single call, a workflow or an agent, and defend it using only the question "who picks the next step?"</div>
+
+<hr class="section-divider">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents</a>, Anthropic. The workflow and agent distinction, and advice on stopping conditions.</li>
+<li><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">LLM agents</a>, Agent Development Kit docs. How a production framework lets the model choose tools.</li>
+</ul>
+
+<div class="lesson-nav"><a href="../">&larr; All lessons</a><span>Next: The Model as Decision Maker (coming soon)</span></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Figure 1
+  var L={normal:[['Single call',[['Read invoice','model'],['Answers, but never checked the order','bad']]],
+      ['Workflow',[['Read invoice',''],['Look up order',''],['Compare totals',''],['Matched','ok']]],
+      ['Agent',[['Look up order','model'],['Compare totals','model'],['Matched, with more model calls','ok']]]],
+    blank:[['Single call',[['Read invoice','model'],['Has no way to look anything up','bad']]],
+      ['Workflow',[['Read invoice',''],['Look up order',''],['Nothing to look up, fails','bad']]],
+      ['Agent',[['Order number is blank','model'],['Search by supplier','model'],['One order, same total','model'],['Matched','ok']]]]};
+  var lt=[];
+  function lanes(k){
+    lt.forEach(clearTimeout); lt=[];
+    $('normal').setAttribute('aria-pressed',k==='normal'); $('blank').setAttribute('aria-pressed',k==='blank');
+    $('lanebox').innerHTML=L[k].map(function(r){return '<div class="lane"><strong>'+r[0]+'</strong><div class="chips">'+r[1].map(function(c){return '<span class="chip '+c[1]+'">'+c[0]+'</span>'}).join('')+'</div></div>'}).join('');
+    [].forEach.call(document.querySelectorAll('.chips'),function(row){[].forEach.call(row.children,function(c,i){
+      if(still)c.classList.add('show'); else lt.push(setTimeout(function(){c.classList.add('show')},250+i*550));});});
+  }
+  $('normal').onclick=function(){lanes('normal')}; $('blank').onclick=function(){lanes('blank')}; lanes('normal');
+  // Figure 2
+  var C={'Blank order number':[['decide','No order number. Search by supplier instead.'],['act','find_orders("Norbury Paper")'],['observe','One order: PO-310, total 412.'],['decide','Same supplier, same total. That is enough.'],['finish','Match INV-88 to PO-310.','done']],
+    'Two possible orders':[['decide','No order number. Search by supplier.'],['act','find_orders("Norbury Paper")'],['observe','Two orders, both for 412.'],['decide','I can\'t tell them apart from here.'],['finish','Ask the buyer which order this is.','stop']],
+    'Search keeps failing':[['decide','Search by supplier.'],['act','find_orders("Norbury Papr")'],['observe','No orders found.'],['decide','Try the same search again.'],['act','find_orders("Norbury Papr")'],['observe','No orders found.'],['finish','Step limit hit. Hand over to a person.','stop']]};
+  var P={decide:[190,25],act:[400,25],observe:[325,120],finish:[75,130]}, cur=Object.keys(C)[0], i=0, t=null;
+  $('cases').innerHTML=Object.keys(C).map(function(k){return '<button data-k="'+k+'">'+k+'</button>'}).join('');
+  function clear(){['decide','act','observe','finish'].forEach(function(n){$('n-'+n).setAttribute('class','node');$('w-'+n).setAttribute('class','wire')})}
+  function halt(){clearInterval(t); t=null; $('play').textContent='Play'}
+  function move(n){$('ball').style.transform='translate('+P[n][0]+'px,'+P[n][1]+'px)'}
+  function reset(){halt(); i=0; clear(); move('decide'); $('log').innerHTML=''; $('step').disabled=false;
+    [].forEach.call($('cases').children,function(b){b.setAttribute('aria-pressed',b.dataset.k===cur)})}
+  function step(){var s=C[cur][i]; if(!s)return; clear(); if(i)$('w-'+s[0]).setAttribute('class','wire on'); $('n-'+s[0]).setAttribute('class','node '+(s[2]||'on')); move(s[0]);
+    var li=document.createElement('li'),b=document.createElement('b'); b.textContent=s[0].charAt(0).toUpperCase()+s[0].slice(1); li.append(b,s[1]); $('log').append(li);
+    if(++i>=C[cur].length){halt(); $('step').disabled=true}}
+  $('cases').onclick=function(e){if(e.target.dataset.k){cur=e.target.dataset.k; reset()}};
+  $('step').onclick=function(){halt(); step()}; $('reset').onclick=reset;
+  $('play').onclick=function(){if(t){halt();return} if(i>=C[cur].length)reset(); $('play').textContent='Pause'; t=setInterval(step,1300); step()};
+  reset();
+  // Figure 3
+  $('grid').innerHTML=new Array(101).join('<i></i>');
+  function calc(){var a=+$('acc').value,n=+$('len').value,p=Math.round(Math.pow(a/100,n)*100);
+    $('accv').textContent=a+'%'; $('lenv').textContent=n;
+    [].forEach.call($('grid').children,function(c,j){c.className=j<p?'y':''});
+    $('out').innerHTML='About <strong>'+p+' in 100</strong> runs get every step right.'}
+  $('acc').oninput=$('len').oninput=calc; calc();
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>
