@@ -10,21 +10,21 @@
 <link rel="stylesheet" href="../../assets/css/course.css">
 <link rel="stylesheet" href="../../assets/css/article-enhance.css">
 <style>
-  .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-  .run{border:1px solid #e8e4dc;border-radius:12px;padding:14px 12px;transition:border-color .4s,background .4s}
-  .run.done{border-color:#16a34a;background:rgba(22,163,74,.05)}.run.stop{border-color:#b45309;background:rgba(180,83,9,.05)}
-  .run h4{font-size:15px;margin-bottom:8px;color:#0a0a0a}
-  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .4s,stroke .4s}
-  .node text{font:700 17px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .4s}
-  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.done rect{fill:#16a34a;stroke:#16a34a}.node.stop rect{fill:#b45309;stroke:#b45309}
-  .node.on text,.node.done text,.node.stop text{fill:#fff}
-  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}.wire.on{stroke:#2563eb;stroke-width:4}
-  .ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2}
-  .log{list-style:none;margin:10px 0 0;font-size:14px;line-height:1.45}
-  .log li{padding:7px 6px;margin:0;border-top:1px solid #f0ede6;visibility:hidden}
-  .log li.seen{visibility:visible}.log li.now{background:rgba(37,99,235,.08)}
-  .log b{display:block;color:#2563eb;font-size:13px}
-  @media(max-width:640px){.trio{grid-template-columns:1fr;gap:10px}.run{display:grid;grid-template-columns:150px minmax(0,1fr);column-gap:12px;align-items:center}.run h4{grid-column:1/-1;margin-bottom:4px}.log{margin:0}.log li{display:none;border:0;border-radius:8px}.log li.now{display:block}}
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
   .lane{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-top:1px solid #f0ede6}
   .lane strong{font-size:15px}.chips{display:flex;flex-wrap:wrap;gap:8px}
   .chip{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;opacity:.25;transition:opacity .4s,background .4s}
@@ -79,10 +79,20 @@
 <p>The third move matters most. Without it the model is guessing at what probably happened. With it, each decision rests on something real.</p>
 
 <div class="fig">
-  <div class="fig-title">One loop, three endings</div>
-  <p class="fig-note">All three runs use the same loop and move together, slowed down so you can compare them. The runs are scripted.</p>
-  <div class="ctrls"><button class="go" id="play">Play</button><button id="step">Step</button><button id="reset">Restart</button></div>
-  <div class="trio" id="trio"></div>
+  <div class="fig-title">Watch the loop run</div>
+  <p class="fig-note">Pick a case, then play it or step through. These runs are scripted so you can replay them.</p>
+  <div class="ctrls" id="cases"></div>
+  <svg viewBox="5 5 480 195" style="max-width:600px;margin:0 auto" role="img" aria-label="A loop from Decide to Act to Observe and back to Decide, with an exit from Decide to Finish">
+    <path class="wire" id="w-act" d="M265 55H325"/><path class="wire" id="w-observe" d="M440 85V150H400"/><path class="wire" id="w-decide" d="M250 150H190V85"/>
+    <path class="wire" id="w-finish" d="M115 55H75V130" stroke-dasharray="5 5"/>
+    <g class="node" id="n-decide"><rect x="115" y="25" width="150" height="60" rx="12"/><text x="190" y="52">Decide</text><text class="s" x="190" y="71">the model</text></g>
+    <g class="node" id="n-act"><rect x="325" y="25" width="150" height="60" rx="12"/><text x="400" y="52">Act</text><text class="s" x="400" y="71">your code</text></g>
+    <g class="node" id="n-observe"><rect x="250" y="120" width="150" height="60" rx="12"/><text x="325" y="147">Observe</text><text class="s" x="325" y="166">add to history</text></g>
+    <g class="node" id="n-finish"><rect x="15" y="130" width="120" height="60" rx="12"/><text x="75" y="157">Finish</text><text class="s" x="75" y="176">or ask a person</text></g>
+    <circle id="ball" r="9" style="transform:translate(190px,25px)"/>
+  </svg>
+  <div class="ctrls" style="margin:12px 0 0"><button class="go" id="play">Play</button><button id="step">Step</button><button id="reset">Reset</button></div>
+  <ol id="log" aria-live="polite"></ol>
 </div>
 
 <h2>3. Build It in 30 Lines</h2>
@@ -184,44 +194,24 @@ print(run(&quot;Match this invoice to a purchase order&quot;))</code></pre>
       if(still)c.classList.add('show'); else lt.push(setTimeout(function(){c.classList.add('show')},250+i*550));});});
   }
   $('normal').onclick=function(){lanes('normal')}; $('blank').onclick=function(){lanes('blank')}; lanes('normal');
-  // Figure 2: three runs on one shared clock
-  var TRAVEL=1500, HOLD=1500;
-  var C=[['Order number blank',[['decide','No order number. Search by supplier.'],['act','Search "Norbury Paper"'],['observe','One order, total 412.'],['decide','Supplier and total both agree.'],['finish','Match it to PO-310.','done']]],
-    ['Two possible orders',[['decide','No order number. Search by supplier.'],['act','Search "Norbury Paper"'],['observe','Two orders, both for 412.'],['decide','No way to tell them apart.'],['finish','Ask the buyer which one.','stop']]],
-    ['Search keeps failing',[['decide','No order number. Search by supplier.'],['act','Search "Norbury Papr"'],['observe','No orders found.'],['decide','Try the same search again.'],['act','Search "Norbury Papr"'],['observe','No orders found.'],['finish','Step limit hit. Ask a person.','stop']]]];
-  var N={decide:[70,10,100],act:[132,100,100],observe:[8,100,100],finish:[60,190,120]};
-  var W={act:'M170 32H182V100',observe:'M132 122H108',decide:'M58 100V32H70',finish:'M120 54V190'};
-  function cap(w){return w.charAt(0).toUpperCase()+w.slice(1)}
-  $('trio').innerHTML=C.map(function(c){return '<div class="run"><h4>'+c[0]+'</h4><svg viewBox="0 0 240 244" role="img" aria-label="'+c[0]+': '+c[1].map(function(x){return cap(x[0])+', '+x[1].replace(/"/g,'')}).join(' ')+'">'+
-    Object.keys(W).map(function(k){return '<path class="wire" data-w="'+k+'" d="'+W[k]+'"'+(k==='finish'?' stroke-dasharray="5 5"':'')+'/>'}).join('')+
-    Object.keys(N).map(function(k){var n=N[k];return '<g class="node" data-n="'+k+'"><rect x="'+n[0]+'" y="'+n[1]+'" width="'+n[2]+'" height="44" rx="10"/><text x="'+(n[0]+n[2]/2)+'" y="'+(n[1]+28)+'">'+cap(k)+'</text></g>'}).join('')+
-    '<circle class="ball" r="8"/></svg><ol class="log">'+c[1].map(function(x){return '<li><b>'+cap(x[0])+'</b>'+x[1]+'</li>'}).join('')+'</ol></div>'}).join('');
-  var runs=[].map.call($('trio').children,function(el,k){return {el:el,s:C[k][1],ball:el.querySelector('.ball')}});
-  var last=Math.max.apply(null,C.map(function(c){return c[1].length}))-1, beat=0, t=0, playing=false, prev=0, raf=0, touched=false;
-  function draw(){
-    runs.forEach(function(r){
-      var end=r.s.length-1, b=Math.min(beat,end), going=beat<=end&&b>0&&t<TRAVEL, x=r.s[b], shown=going?b-1:b;
-      [].forEach.call(r.el.querySelectorAll('.node'),function(n){n.setAttribute('class','node'+(!going&&n.dataset.n===x[0]?' '+(x[2]||'on'):''))});
-      [].forEach.call(r.el.querySelectorAll('.wire'),function(w){w.setAttribute('class','wire'+(going&&w.dataset.w===x[0]?' on':''))});
-      [].forEach.call(r.el.querySelectorAll('.log li'),function(l,i){l.className=(i<=shown?'seen':'')+(i===shown?' now':'')});
-      r.el.className='run'+(!going&&x[2]?' '+x[2]:'');
-      r.ball.style.display=b?'':'none';
-      if(b){var p=r.el.querySelector('[data-w='+x[0]+']'), q=p.getPointAtLength(p.getTotalLength()*(going?t/TRAVEL:1)); r.ball.setAttribute('cx',q.x); r.ball.setAttribute('cy',q.y)}
-    });
-    var over=beat>=last&&t>=TRAVEL;
-    $('play').textContent=playing?'Pause':over?'Play again':'Play'; $('step').disabled=over;
-    return over;
-  }
-  function frame(now){if(!playing)return; t+=Math.min(now-prev,100); prev=now;
-    if(t>=TRAVEL+HOLD&&beat<last){beat++; t=0}
-    if(beat>=last&&t>=TRAVEL)playing=false;
-    draw(); if(playing)raf=requestAnimationFrame(frame)}
-  function go(){if(beat>=last&&t>=TRAVEL){beat=0;t=0} playing=true; prev=performance.now(); cancelAnimationFrame(raf); raf=requestAnimationFrame(frame); draw()}
-  $('play').onclick=function(){touched=true; if(playing){playing=false; draw()} else go()};
-  $('step').onclick=function(){touched=true; playing=false; if(beat>0&&t<TRAVEL)t=TRAVEL; else if(beat<last){beat++; t=TRAVEL} draw()};
-  $('reset').onclick=function(){touched=true; beat=0; t=0; if(still){playing=false; draw()} else go()};
-  draw();
-  if(!still&&'IntersectionObserver' in window){var seen=new IntersectionObserver(function(es){if(es[0].isIntersecting){seen.disconnect(); if(!touched)go()}},{threshold:.4}); seen.observe($('trio'))}
+  // Figure 2
+  var C={'Blank order number':[['decide','No order number. Search by supplier instead.'],['act','find_orders("Norbury Paper")'],['observe','One order: PO-310, total 412.'],['decide','Same supplier, same total. That is enough.'],['finish','Match INV-88 to PO-310.','done']],
+    'Two possible orders':[['decide','No order number. Search by supplier.'],['act','find_orders("Norbury Paper")'],['observe','Two orders, both for 412.'],['decide','I can\'t tell them apart from here.'],['finish','Ask the buyer which order this is.','stop']],
+    'Search keeps failing':[['decide','Search by supplier.'],['act','find_orders("Norbury Papr")'],['observe','No orders found.'],['decide','Try the same search again.'],['act','find_orders("Norbury Papr")'],['observe','No orders found.'],['finish','Step limit hit. Hand over to a person.','stop']]};
+  var P={decide:[190,25],act:[400,25],observe:[325,120],finish:[75,130]}, cur=Object.keys(C)[0], i=0, t=null;
+  $('cases').innerHTML=Object.keys(C).map(function(k){return '<button data-k="'+k+'">'+k+'</button>'}).join('');
+  function clear(){['decide','act','observe','finish'].forEach(function(n){$('n-'+n).setAttribute('class','node');$('w-'+n).setAttribute('class','wire')})}
+  function halt(){clearInterval(t); t=null; $('play').textContent='Play'}
+  function move(n){$('ball').style.transform='translate('+P[n][0]+'px,'+P[n][1]+'px)'}
+  function reset(){halt(); i=0; clear(); move('decide'); $('log').innerHTML=''; $('step').disabled=false;
+    [].forEach.call($('cases').children,function(b){b.setAttribute('aria-pressed',b.dataset.k===cur)})}
+  function step(){var s=C[cur][i]; if(!s)return; clear(); if(i)$('w-'+s[0]).setAttribute('class','wire on'); $('n-'+s[0]).setAttribute('class','node '+(s[2]||'on')); move(s[0]);
+    var li=document.createElement('li'),b=document.createElement('b'); b.textContent=s[0].charAt(0).toUpperCase()+s[0].slice(1); li.append(b,s[1]); $('log').append(li);
+    if(++i>=C[cur].length){halt(); $('step').disabled=true}}
+  $('cases').onclick=function(e){if(e.target.dataset.k){cur=e.target.dataset.k; reset()}};
+  $('step').onclick=function(){halt(); step()}; $('reset').onclick=reset;
+  $('play').onclick=function(){if(t){halt();return} if(i>=C[cur].length)reset(); $('play').textContent='Pause'; t=setInterval(step,1300); step()};
+  reset();
   // Figure 3
   $('grid').innerHTML=new Array(101).join('<i></i>');
   function calc(){var a=+$('acc').value,n=+$('len').value,p=Math.round(Math.pow(a/100,n)*100);
