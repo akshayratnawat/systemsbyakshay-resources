@@ -53,24 +53,26 @@
 </div>
 
 <h2><span class="mk">Introduction</span></h2>
-<p>Open ChatGPT and type: "Find us a dinner table for four on Friday." With nothing but text to work with, you get good advice. Try these places. Call early. Have a backup.</p>
-<p>Helpful, but you still don't have a table. You have to make the calls.</p>
-<p>An agent makes the calls. It checks a restaurant, finds it is full, tries another, and comes back with: "Basil Lane has a table at 7. Shall I book it?"</p>
-<p>That is what this lesson is about. We use this one dinner all the way through.</p>
+<p>Suppose you want to take three friends out for dinner on Friday. You open ChatGPT and type: "Find us a table for four."</p>
+<p>If it can only reply with text, it gives you advice: a few restaurants to try, and a reminder to call early. That is useful, but you still don't have a table. You now have to call each restaurant yourself, and if the first one is full, you have to call the next.</p>
+<p>What if the AI could do that part for you too? It would check the first restaurant, see that it is full, try another, and come back with: "Basil Lane has a table at 7. Shall I book it?"</p>
+<p>We call an AI that works this way an agent. In this lesson we'll use the same dinner to see what an agent is, how it works, and when you don't need one.</p>
 
 <h2><span class="mk">1. What Is an AI Agent?</span></h2>
-<p><mark>An agent has a goal and a language model that picks each action, looks at what happened, and picks again.</mark> It keeps going until the job is done or it is told to stop.</p>
+<p>In the dinner story, the AI did more than reply. It tried something, looked at the result, and used that to choose what to try next. That gives us a simple definition.</p>
+<p><mark>You give an agent a goal. A language model inside it picks an action, looks at what happened, and uses that to pick the next one.</mark> It keeps going until the job is done or it is told to stop.</p>
 <h3>An easy way to picture it</h3>
-<p>You have two friends who both know a lot about restaurants.</p>
+<p>If that still sounds abstract, think of two friends who both know a lot about restaurants. You ask each of them to help with Friday.</p>
 <ul>
-<li><strong>The first gives great advice.</strong> Then the call ends, and the rest is up to you.</li>
+<li><strong>The first gives great advice.</strong> They name three good places, and the rest is up to you.</li>
 <li><strong>The second picks up the phone.</strong> The first place is full, so they ring the next one. They call you back when there is something to decide.</li>
 </ul>
-<p>Both know the same things. Only the second one gets you dinner.</p>
+<p>Both friends know the same things. The difference is that the second one acts on what they know, and that is what makes them like an agent.</p>
 <h3>Where this picture breaks down</h3>
-<p>A friend knows you, and says "I'm not sure" when they aren't. A model can be wrong and sound certain. So let an agent do the legwork, and keep a check on anything that matters.</p>
+<p>The picture is useful, but an agent is not really a friend. A friend will usually tell you when they aren't sure. A model can be wrong and still sound certain. So let the agent do the searching, but check anything that matters, such as the final booking.</p>
 
 <h2><span class="mk">2. Chatbot vs. Agent</span></h2>
+<p>The first friend works like a chatbot, and the second works like an agent. Here is how the two compare.</p>
 <div class="table-wrap"><table>
 <tr><th></th><th>Chatbot</th><th>Agent</th></tr>
 <tr><td><strong>You give it</strong></td><td>A question</td><td>A goal</td></tr>
@@ -78,16 +80,16 @@
 <tr><td><strong>When a place is full</strong></td><td>It never finds out</td><td>It tries the next one</td></tr>
 <tr><td><strong>Who does the work</strong></td><td>You</td><td>It does, inside your limits</td></tr>
 </table></div>
-<p>The line is blurry in real products. When a chat app searches the web or runs code for you, it is working as an agent for that moment.</p>
+<p>In real products the line is less clear. ChatGPT, for example, can also search the web. When a chat app looks something up, reads the result and picks its next search from that, it is working as an agent.</p>
 <h3>A helpful mental model</h3>
-<p>Ask one question: <mark>who picks the next step?</mark></p>
+<p>Since the product name won't always tell you which one you have, ask one question instead: <mark>who picks the next step?</mark></p>
 <ul>
 <li><strong>You do</strong>, after reading the answer: it is a chatbot.</li>
-<li><strong>The code does</strong>, the same way every time: it is a workflow.</li>
+<li><strong>The code does</strong>, the same way every time: it is a workflow, which is a fixed list of steps.</li>
 <li><strong>The model does</strong>, based on what just happened: it is an agent.</li>
 </ul>
 <h3>A concrete example</h3>
-<p>Same request, side by side.</p>
+<p>Let's try that question on our dinner. Below, a chatbot and an agent get the same request. Watch who picks the next step after each message.</p>
 <div class="fig">
   <div class="fig-title">Find a table for four on Friday</div>
   <p class="fig-note">Press Play and compare. This is a scripted example.</p>
@@ -96,12 +98,13 @@
 </div>
 
 <h2><span class="mk">3. How an Agent Works</span></h2>
-<p>An agent repeats three moves:</p>
+<p>In that example, the agent kept going after the first restaurant was full. It can do that because it repeats three moves in a loop:</p>
 <ol>
-<li><strong>Decide.</strong> The model picks one action. "Check Olive House at 7."</li>
-<li><strong>Act.</strong> Your code does it.</li>
-<li><strong>Observe.</strong> The result comes back. "Full." Now the model decides again, knowing more.</li>
+<li><strong>Decide.</strong> The model picks one action. For example, "Check Olive House at 7."</li>
+<li><strong>Act.</strong> Your code carries out that action and checks the restaurant.</li>
+<li><strong>Observe.</strong> The result comes back: "Full." The model now knows more than before, so it goes back to the first move and decides again.</li>
 </ol>
+<p>The loop ends when there is a table to offer you, or when the agent needs your help. You can see both endings here.</p>
 <div class="fig">
   <div class="fig-title">Watch the loop run</div>
   <p class="fig-note">Pick an evening, then play it or step through. These runs are scripted.</p>
@@ -120,6 +123,7 @@
 </div>
 
 <h2><span class="mk">4. Core Components of an Agent</span></h2>
+<p>To run that loop, an agent needs four parts. Each one has a clear job.</p>
 <h3>Model</h3>
 <ul>
 <li>Understands the goal</li>
@@ -142,7 +146,7 @@
 </ul>
 
 <h2><span class="mk">5. From Simple to Advanced</span></h2>
-<p>Agents are not all alike. Climb the steps and watch the same dinner request get handled in four ways.</p>
+<p>Not every system has all four parts. Some have only a model, while others add tools, memory, or even other agents. Each addition lets the system do more. The steps below show how our dinner request changes as you add them.</p>
 <div class="fig">
   <div class="fig-title">Four steps up</div>
   <p class="fig-note">Tap a step. Blue shows what the system has at that step.</p>
@@ -150,10 +154,16 @@
   <div class="has" id="has"></div>
   <p id="stairout" aria-live="polite" style="margin:0;min-height:130px"></p>
 </div>
-<p>Higher is not better. Each step costs more, takes longer and gives you more to debug. <mark>Stop at the lowest step that does the job.</mark></p>
+<p>It is tempting to go straight to the top, but each step up usually costs more, takes longer and gives you more to debug. <mark>Stop at the lowest step that does the job.</mark></p>
 
 <h2><span class="mk">6. A Small Agent in Python</span></h2>
-<p>This runs as it is. The <code>decide</code> function stands in for a model, so you don't need an account.</p>
+<p>Now let's build the third step, the one that finishes the job. All four parts are in this short program:</p>
+<ul>
+<li><strong>Model:</strong> <code>decide</code> picks the next action. Here it is a simple function standing in for a real model, so you don't need an account.</li>
+<li><strong>Tool:</strong> <code>check_table</code> looks up the free seats.</li>
+<li><strong>Memory:</strong> <code>history</code> keeps what was tried and what came back.</li>
+<li><strong>Your code:</strong> <code>run</code> is the loop that joins them together.</li>
+</ul>
 <pre><code><span class="va">SEATS</span> = {(<span class="st">&quot;Olive House&quot;</span>, <span class="st">&quot;7:00&quot;</span>): <span class="nu">0</span>,
          (<span class="st">&quot;Olive House&quot;</span>, <span class="st">&quot;8:30&quot;</span>): <span class="nu">0</span>,
          (<span class="st">&quot;Basil Lane&quot;</span>, <span class="st">&quot;7:00&quot;</span>): <span class="nu">4</span>}
@@ -183,11 +193,12 @@
     <span class="kw">return</span> <span class="st">&quot;I ran out of steps. Over to you.&quot;</span>
 
 <span class="fn">print</span>(<span class="fn">run</span>({<span class="st">&quot;people&quot;</span>: <span class="nu">4</span>, <span class="st">&quot;day&quot;</span>: <span class="st">&quot;Friday&quot;</span>}))</code></pre>
-<p>It tries Olive House twice, finds four seats at Basil Lane, and prints <code>Shall I book Basil Lane at 7:00?</code></p>
-<p>Now change that last <code>4</code> in <code>SEATS</code> to <code>2</code> and run it again. This time it suggests Saturday. You didn't touch the loop.</p>
+<p>When you run it, it tries Olive House at two different times, finds four seats at Basil Lane, and prints <code>Shall I book Basil Lane at 7:00?</code></p>
+<p>Now make Basil Lane too small. Change its <code>4</code> in <code>SEATS</code> to <code>2</code> and run it again. This time nothing fits, so it suggests Saturday. The loop is the same, but the result was different, so the agent did something different.</p>
 <div class="tip-box"><strong>Notice how it can end:</strong> it finds a table, it runs out of ideas and asks you, or it hits <code>max_steps</code>. That last one matters. A limit in your code always holds. A limit written in a prompt is only a request.</div>
 
 <h2><span class="mk">7. When to Use an Agent, and When Not To</span></h2>
+<p>Now that you know how an agent works, the next question is whether you need one. Often you don't, so it helps to check before you build.</p>
 <h3>Use one when</h3>
 <ul>
 <li>The next step depends on what the last one found</li>
@@ -201,7 +212,7 @@
 <li>A mistake is costly and nobody will check it</li>
 </ul>
 <h3>What it costs</h3>
-<p>Every step adds time and money, and one more chance to go wrong. Try the sliders and watch small mistakes add up.</p>
+<p>Even when an agent fits, it has a price. Every step adds time and money, and one more chance to go wrong. Try the sliders and watch small mistakes add up.</p>
 <div class="fig">
   <div class="fig-title">How many runs get every step right?</div>
   <label for="acc">Each step is right <b id="accv"></b> of the time</label><input type="range" id="acc" min="80" max="99" value="95">
@@ -212,6 +223,7 @@
 <p>This is simplified. It assumes no mistake ever gets fixed, and real agents can often recover. It still shows why short runs with a check are safer.</p>
 
 <h2><span class="mk">8. Real-World Examples</span></h2>
+<p>Let's use those checks on three jobs that have nothing to do with dinner. As you read, ask whether each result changes the next step.</p>
 <h3>At school: finding a cover teacher</h3>
 <ol>
 <li>A teacher calls in sick at 7 a.m.</li>
@@ -231,16 +243,17 @@
 <li>You order the same ten things every Sunday.</li>
 <li>A saved basket does this with one tap.</li>
 </ol>
-<p>The first two need an agent, because each result changes the next step. The third one doesn't.</p>
+<p>The first two suit an agent, because each result changes what happens next. The shopping order is the same every week, so a saved basket is enough.</p>
 
 <h2><span class="mk">9. Explain It Like I'm New</span></h2>
-<p>Maya wants a birthday cake for Saturday.</p>
-<p>She asks her brother. He says, "Try the bakery on Mill Road, and order early." Good advice. He goes back to his game.</p>
-<p>She asks her aunt. Her aunt walks to Mill Road. Closed for the week. She tries the next bakery. They have cakes, but only with nuts, and Maya's friend can't eat nuts. So she tries a third, finds the right one, and calls: "Chocolate, no nuts, ready Saturday. Shall I pay for it?"</p>
-<p>Her brother is a chatbot. Her aunt is an agent. Her aunt didn't know more about cakes. She could go and look, she remembered the nuts, and she changed her plan when a door was shut. And she asked before spending the money.</p>
+<p>If you had to explain all of this to someone who has never heard of AI agents, you could tell them this story.</p>
+<p>Maya wants a birthday cake for Saturday, so she asks two people for help.</p>
+<p>First she asks her brother. He says, "Try the bakery on Mill Road, and order early." It is good advice, but then he goes back to his game, and Maya still has no cake.</p>
+<p>Then she asks her aunt, and mentions that one of her friends can't eat nuts. Her aunt walks to Mill Road, but the bakery is closed for the week. So she tries the next one. All their cakes have nuts, so she goes to a third bakery. There she finds the right cake and calls Maya: "Chocolate, no nuts, ready Saturday. Shall I pay for it?"</p>
+<p>Her brother is like a chatbot, and her aunt is like an agent. Her aunt didn't know more about cakes. She got further because she could go and look, she remembered the nuts, and she changed her plan when a bakery was closed. She also asked before spending any money.</p>
 
 <h2><span class="mk">10. Where Google Cloud Fits In</span></h2>
-<p>You don't need a cloud account yet. Later in the course we use three things:</p>
+<p>Our small Python agent used a stand-in for the model and ran on your own computer. Later in the course we'll replace those pieces with real ones from Google Cloud. You don't need an account yet, but these are the three names you'll see:</p>
 <ul>
 <li><strong>Gemini:</strong> the model that decides.</li>
 <li><strong><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit</a>:</strong> a ready-made version of the loop above.</li>
@@ -248,6 +261,7 @@
 </ul>
 
 <h2><span class="mk">11. Summary Table</span></h2>
+<p>Here are the three kinds of system from this lesson, next to each other.</p>
 <div class="table-wrap"><table>
 <tr><th></th><th>Chatbot</th><th>Workflow</th><th>Agent</th></tr>
 <tr><td><strong>Next step chosen by</strong></td><td>You</td><td>The code</td><td>The model</td></tr>
@@ -257,6 +271,7 @@
 </table></div>
 
 <h2><span class="mk">12. Key Takeaways</span></h2>
+<p>If you remember only five things, make it these:</p>
 <ul>
 <li>A chatbot answers. An agent acts, looks at the result and adjusts.</li>
 <li>The loop is decide, act, observe.</li>
@@ -266,13 +281,14 @@
 </ul>
 
 <h2><span class="mk">13. Check Yourself</span></h2>
+<p>Try to answer each question before you open it.</p>
 <details><summary>An app sends you a weather summary at 8 every morning. Is it an agent?</summary><p>No. The steps are the same every day, so it is a workflow, even if a model writes the summary.</p></details>
 <details><summary>Your dinner agent keeps checking the same full restaurant. Which part is broken?</summary><p>Most likely memory. It can't see that it already tried. A step limit in your code stops the damage while you fix it.</p></details>
-<details><summary>Should the agent pay a 50 deposit without asking you?</summary><p>That depends on you, not the model. Decide the limit, then put it in code.</p></details>
+<details><summary>A restaurant wants a $50 deposit. Should the agent pay it without asking you?</summary><p>That depends on you, not the model. Decide the limit, then put it in code.</p></details>
 <div class="goal"><strong>Goal</strong>Name one thing you do every week. Is it a job for a chatbot, a workflow or an agent? Say why in one sentence.</div>
 
 <h2><span class="mk">What Is Next?</span></h2>
-<p>We said the model decides. But how? In lesson 2 we look at what it sees when it makes a choice, and why it sometimes picks badly.</p>
+<p>All through this lesson we said that the model decides, but we didn't say how. In lesson 2 we look at what it sees when it makes a choice, and why it sometimes picks badly.</p>
 
 <hr class="section-divider">
 <h2><span class="mk">Sources</span></h2>
