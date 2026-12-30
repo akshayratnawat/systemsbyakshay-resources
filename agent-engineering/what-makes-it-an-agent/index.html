@@ -49,8 +49,18 @@
 <p>Nobody wrote a procedure for that. The clerk searches by supplier name, finds one order for the same amount, and matches them. If there had been two orders, they would have emailed the buyer.</p>
 <p>That small moment, looking at what just came back and choosing what to do next, is the thing we are going to build. This invoice desk is our example for the whole course.</p>
 
-<h2>1. The Test: Who Picks the Next Step?</h2>
-<p>You can put a language model into software in three ways. The model can be identical in all three. What changes is who holds the steering wheel.</p>
+<h2><span class="mk">1. In Plain Words: Getting Across Town</span></h2>
+<p>Say you need to reach a station in a city you don't know. You have three options.</p>
+<ul>
+<li><strong>Ask a passer-by.</strong> You get one answer, on the spot. It might be great. Nobody walks with you to check.</li>
+<li><strong>Follow printed directions.</strong> Left, right, second exit. Perfect, right up until a road is closed.</li>
+<li><strong>Take a taxi.</strong> You name the place. The driver looks at the traffic, turns off early, and gets you there by a route nobody wrote down.</li>
+</ul>
+<p>A single model call is the passer-by. A workflow is the printed directions. <mark>An agent is the taxi driver: you give it the destination, and it works out the turns.</mark></p>
+<p>The taxi also costs more, and now and then you get a driver who circles the block with the meter running. Keep that in mind. It comes back in section 5.</p>
+
+<h2><span class="mk">2. The Test: Who Picks the Next Step?</span></h2>
+<p>Back to the invoice desk. You can build it in the same three ways, and you can even use the same model in all three. <mark>What changes is who holds the steering wheel.</mark></p>
 <div class="table-wrap"><table>
 <tr><th>Build</th><th>Who picks the next step</th><th>On the invoice desk</th></tr>
 <tr><td><strong>Single call</strong></td><td>There is no next step</td><td>Pull the supplier, date and total out of a PDF</td></tr>
@@ -69,14 +79,14 @@
 
 <p>On the normal invoice, the workflow wins. It gets the right answer with no model deciding anything along the way, so it is cheaper, faster and easier to test. The agent only earns its place on the second invoice.</p>
 
-<h2>2. The Loop</h2>
-<p>Under the hood an agent is a loop with three moves:</p>
+<h2><span class="mk">3. The Loop</span></h2>
+<p>So what is the driver doing the whole way? Look, turn, look again. An agent does the same thing, and it only has three moves:</p>
 <ol>
 <li><strong>Decide.</strong> The model reads the goal and everything that has happened so far, then names one action.</li>
 <li><strong>Act.</strong> Your code runs that action. All the model can do is ask. Your code holds the keys, so it can refuse.</li>
 <li><strong>Observe.</strong> The result goes into the history, and the model decides again with one more fact than it had before.</li>
 </ol>
-<p>The third move matters most. Without it the model is guessing at what probably happened. With it, each decision rests on something real.</p>
+<p>It is easy to skip past the third move, but it carries the whole idea. Without it, the model is driving with its eyes shut and guessing what probably happened. With it, <mark>each decision rests on something real.</mark></p>
 
 <div class="fig">
   <div class="fig-title">Watch the loop run</div>
@@ -95,40 +105,40 @@
   <ol id="log" aria-live="polite"></ol>
 </div>
 
-<h2>3. Build It in 30 Lines</h2>
+<h2><span class="mk">4. Build It in 30 Lines</span></h2>
 <p>Here is the whole idea in plain Python. The <code>decide</code> function stands in for a model so that you can run this without an account. Everything around it is the real shape of an agent.</p>
-<pre><code>INVOICE = {&quot;id&quot;: &quot;INV-88&quot;, &quot;supplier&quot;: &quot;Norbury Paper&quot;, &quot;po&quot;: None, &quot;total&quot;: 412}
-ORDERS = [{&quot;po&quot;: &quot;PO-310&quot;, &quot;supplier&quot;: &quot;Norbury Paper&quot;, &quot;total&quot;: 412}]
+<pre><code><span class="va">INVOICE</span> = {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;INV-88&quot;</span>, <span class="st">&quot;supplier&quot;</span>: <span class="st">&quot;Norbury Paper&quot;</span>, <span class="st">&quot;po&quot;</span>: <span class="df">None</span>, <span class="st">&quot;total&quot;</span>: <span class="nu">412</span>}
+<span class="va">ORDERS</span> = [{<span class="st">&quot;po&quot;</span>: <span class="st">&quot;PO-310&quot;</span>, <span class="st">&quot;supplier&quot;</span>: <span class="st">&quot;Norbury Paper&quot;</span>, <span class="st">&quot;total&quot;</span>: <span class="nu">412</span>}]
 
-def find_orders(supplier):
-    return [o for o in ORDERS if o[&quot;supplier&quot;] == supplier]
+<span class="df">def</span> <span class="fn">find_orders</span>(<span class="va">supplier</span>):
+    <span class="kw">return</span> [<span class="va">o</span> <span class="kw">for</span> <span class="va">o</span> <span class="df">in</span> <span class="va">ORDERS</span> <span class="kw">if</span> <span class="va">o</span>[<span class="st">&quot;supplier&quot;</span>] == <span class="va">supplier</span>]
 
-TOOLS = {&quot;find_orders&quot;: find_orders}
+<span class="va">TOOLS</span> = {<span class="st">&quot;find_orders&quot;</span>: <span class="va">find_orders</span>}
 
-def decide(history):
-    &quot;&quot;&quot;Stand-in for a model call. Swap in a real model here.&quot;&quot;&quot;
-    last = history[-1]
-    if last[&quot;type&quot;] == &quot;goal&quot;:
-        return {&quot;tool&quot;: &quot;find_orders&quot;, &quot;args&quot;: {&quot;supplier&quot;: INVOICE[&quot;supplier&quot;]}}
-    if len(last[&quot;result&quot;]) == 1 and last[&quot;result&quot;][0][&quot;total&quot;] == INVOICE[&quot;total&quot;]:
-        return {&quot;finish&quot;: f&quot;Match {INVOICE[&#x27;id&#x27;]} to {last[&#x27;result&#x27;][0][&#x27;po&#x27;]}&quot;}
-    return {&quot;finish&quot;: f&quot;Ask a person about {INVOICE[&#x27;id&#x27;]}&quot;}
+<span class="df">def</span> <span class="fn">decide</span>(<span class="va">history</span>):
+    <span class="st">&quot;&quot;&quot;Stand-in for a model call. Swap in a real model here.&quot;&quot;&quot;</span>
+    <span class="va">last</span> = <span class="va">history</span>[-<span class="nu">1</span>]
+    <span class="kw">if</span> <span class="va">last</span>[<span class="st">&quot;type&quot;</span>] == <span class="st">&quot;goal&quot;</span>:
+        <span class="kw">return</span> {<span class="st">&quot;tool&quot;</span>: <span class="st">&quot;find_orders&quot;</span>, <span class="st">&quot;args&quot;</span>: {<span class="st">&quot;supplier&quot;</span>: <span class="va">INVOICE</span>[<span class="st">&quot;supplier&quot;</span>]}}
+    <span class="kw">if</span> <span class="fn">len</span>(<span class="va">last</span>[<span class="st">&quot;result&quot;</span>]) == <span class="nu">1</span> <span class="kw">and</span> <span class="va">last</span>[<span class="st">&quot;result&quot;</span>][<span class="nu">0</span>][<span class="st">&quot;total&quot;</span>] == <span class="va">INVOICE</span>[<span class="st">&quot;total&quot;</span>]:
+        <span class="kw">return</span> {<span class="st">&quot;finish&quot;</span>: <span class="st">f&quot;</span><span class="st">Match </span>{<span class="va">INVOICE</span>[<span class="st">&#x27;id&#x27;</span>]}<span class="st"> to </span>{<span class="va">last</span>[<span class="st">&#x27;result&#x27;</span>][<span class="nu">0</span>][<span class="st">&#x27;po&#x27;</span>]}<span class="st">&quot;</span>}
+    <span class="kw">return</span> {<span class="st">&quot;finish&quot;</span>: <span class="st">f&quot;</span><span class="st">Ask a person about </span>{<span class="va">INVOICE</span>[<span class="st">&#x27;id&#x27;</span>]}<span class="st">&quot;</span>}
 
-def run(goal, max_steps=5):
-    history = [{&quot;type&quot;: &quot;goal&quot;, &quot;text&quot;: goal}]
-    for _ in range(max_steps):
-        choice = decide(history)                          # decide
-        if &quot;finish&quot; in choice:
-            return choice[&quot;finish&quot;]
-        result = TOOLS[choice[&quot;tool&quot;]](**choice[&quot;args&quot;])  # act
-        history.append({&quot;type&quot;: &quot;result&quot;, &quot;result&quot;: result})  # observe
-    return &quot;Stopped: step limit reached. Handing to a person.&quot;
+<span class="df">def</span> <span class="fn">run</span>(<span class="va">goal</span>, <span class="va">max_steps</span>=<span class="nu">5</span>):
+    <span class="va">history</span> = [{<span class="st">&quot;type&quot;</span>: <span class="st">&quot;goal&quot;</span>, <span class="st">&quot;text&quot;</span>: <span class="va">goal</span>}]
+    <span class="kw">for</span> <span class="va">_</span> <span class="df">in</span> <span class="fn">range</span>(<span class="va">max_steps</span>):
+        <span class="va">choice</span> = <span class="fn">decide</span>(<span class="va">history</span>)                          <span class="cm"># decide</span>
+        <span class="kw">if</span> <span class="st">&quot;finish&quot;</span> <span class="df">in</span> <span class="va">choice</span>:
+            <span class="kw">return</span> <span class="va">choice</span>[<span class="st">&quot;finish&quot;</span>]
+        <span class="va">result</span> = <span class="va">TOOLS</span>[<span class="va">choice</span>[<span class="st">&quot;tool&quot;</span>]](**<span class="va">choice</span>[<span class="st">&quot;args&quot;</span>])  <span class="cm"># act</span>
+        <span class="va">history</span>.<span class="fn">append</span>({<span class="st">&quot;type&quot;</span>: <span class="st">&quot;result&quot;</span>, <span class="st">&quot;result&quot;</span>: <span class="va">result</span>})  <span class="cm"># observe</span>
+    <span class="kw">return</span> <span class="st">&quot;Stopped: step limit reached. Handing to a person.&quot;</span>
 
-print(run(&quot;Match this invoice to a purchase order&quot;))</code></pre>
+<span class="fn">print</span>(<span class="fn">run</span>(<span class="st">&quot;Match this invoice to a purchase order&quot;</span>))</code></pre>
 <p>It prints <code>Match INV-88 to PO-310</code>. Now add a second Norbury Paper order to <code>ORDERS</code> and run it again. It stops and asks for a person, and you did not touch <code>run</code> at all.</p>
 <div class="tip-box"><strong>Look at what is missing:</strong> there is no framework here. Frameworks add sessions, retries, streaming and tracing around this loop, and we will use one later. When something breaks, this is still the part you will be debugging.</div>
 
-<h2>4. An Agent Needs a Way to Stop</h2>
+<h2><span class="mk">5. An Agent Needs a Way to Stop</span></h2>
 <p>A <code>for</code> loop over a list ends by itself. This one ends when a model says so, and a model can keep asking for the same search forever. So every agent needs three exits:</p>
 <ul>
 <li><strong>Done.</strong> The goal is met, and ideally something other than the model can confirm it. Here, the totals agree.</li>
@@ -137,8 +147,8 @@ print(run(&quot;Match this invoice to a purchase order&quot;))</code></pre>
 </ul>
 <div class="warn-box"><strong>Common mistake:</strong> writing "stop after five attempts" in the prompt and calling it a limit. That is a request. <code>max_steps</code> is a limit.</div>
 
-<h2>5. Why Long Runs Go Wrong</h2>
-<p>Freedom has a price. Every extra step is another chance to pick badly, and a bad result feeds the next decision. Move the sliders to see how quickly it adds up.</p>
+<h2><span class="mk">6. Why Long Runs Go Wrong</span></h2>
+<p>Here is the honest part. Freedom has a price. Every extra step is another chance to pick badly, and a bad result feeds the next decision. Try the sliders and watch it add up.</p>
 <div class="fig">
   <div class="fig-title">How many runs get every step right?</div>
   <label for="acc">Each step is right <b id="accv"></b> of the time</label><input type="range" id="acc" min="80" max="99" value="95">
@@ -148,8 +158,8 @@ print(run(&quot;Match this invoice to a purchase order&quot;))</code></pre>
 </div>
 <p>This is a simplified model: it treats steps as independent and assumes no mistake is ever fixed. Real agents can notice an error and recover, which is exactly why the observe step and good checks are worth so much. The direction still holds. Shorter runs with a check in the middle beat long ones without.</p>
 
-<h2>6. Should This Be an Agent?</h2>
-<p>Ask these in order, and stop at the first yes.</p>
+<h2><span class="mk">7. Should This Be an Agent?</span></h2>
+<p>Nobody takes a taxi to the end of their own street. Ask these in order, and stop at the first yes.</p>
 <ol>
 <li><strong>Can one model call do it?</strong> Then make one call.</li>
 <li><strong>Can you draw the steps before you see the input?</strong> Then write a workflow.</li>
@@ -158,7 +168,15 @@ print(run(&quot;Match this invoice to a purchase order&quot;))</code></pre>
 </ol>
 <p>Most good systems mix them. Our invoice desk will send ordinary invoices down a workflow, and call the agent only for the odd ones.</p>
 
-<h2>7. Check Yourself</h2>
+<h2><span class="mk">8. The Short Version</span></h2>
+<ul>
+<li>An agent is a model that picks its own next step, inside a loop that you control.</li>
+<li>The loop is decide, act, observe. The model asks, and your code does.</li>
+<li>Give every agent three exits: done, stuck and out of budget. Put the last one in code.</li>
+<li>Agents cost more and can wander. If you can draw the steps up front, a workflow is the better build.</li>
+</ul>
+
+<h2><span class="mk">9. Check Yourself</span></h2>
 <details><summary>A support bot sorts each message into one of four queues, then sends a template. Is it an agent?</summary><p>No. The model makes a choice, but the path was fixed in advance: sort, then send. It is a workflow with a model inside it.</p></details>
 <details><summary>Your agent calls the same search six times with the same input. Which part do you fix first?</summary><p>Put a cap in the code so that it can't run away. Then look at what the search returned. An empty list with no explanation gives the model nothing to change its mind with. "No orders for that supplier, try the parent company" does.</p></details>
 <details><summary>Where would you use an agent in your own work, and what is its "stuck" exit?</summary><p>If you can't name who takes over when it is stuck, settle that before you write any code.</p></details>
@@ -166,12 +184,13 @@ print(run(&quot;Match this invoice to a purchase order&quot;))</code></pre>
 <div class="goal"><strong>Goal</strong>Take one task you do every week. Say whether it is a single call, a workflow or an agent, and defend it using only the question "who picks the next step?"</div>
 
 <hr class="section-divider">
-<h2>Sources</h2>
+<h2><span class="mk">Sources</span></h2>
 <ul>
 <li><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents</a>, Anthropic. The workflow and agent distinction, and advice on stopping conditions.</li>
 <li><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">LLM agents</a>, Agent Development Kit docs. How a production framework lets the model choose tools.</li>
 </ul>
 
+<p>Next, we open up the "decide" step. What does the model actually see when it chooses, and why does it sometimes choose badly?</p>
 <div class="lesson-nav"><a href="../">&larr; All lessons</a><span>Next: The Model as Decision Maker (coming soon)</span></div>
 <div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
 
