@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>What Makes It an Agent? | @systemsbyakshay</title>
-<meta name="description" content="Lesson 1 of the agent engineering course: who picks the next step, how the loop runs, and when you should not build an agent.">
+<meta name="description" content="Lesson 1 of the agent engineering course: what an AI agent is, how it differs from a chatbot, what it is made of, and when you don't need one.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/css/course.css">
@@ -25,13 +25,20 @@
   #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
   #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
   #log b{display:inline-block;width:74px;color:#2563eb}
-  .lane{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-top:1px solid #f0ede6}
-  .lane strong{font-size:15px}.chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;opacity:.25;transition:opacity .4s,background .4s}
-  .chip.show{opacity:1}.chip.model.show{background:#dbe6ff}.chip.ok.show{background:#d3f0dc}.chip.bad.show{background:#fbdcdc}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
   .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
   .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
-  @media(max-width:520px){.lane{grid-template-columns:1fr;gap:6px}}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.stairs button{font-size:13px;padding:8px 4px}}
 </style>
 </head>
 <body>
@@ -41,86 +48,71 @@
 <div class="header">
   <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 1</div>
   <h1>What Makes It an Agent?</h1>
-  <div class="sub">One question separates an agent from everything else: who picks the next step?</div>
-  <div class="byline">About 18 minutes &middot; No API key needed</div>
+  <div class="sub">A chatbot tells you how. An agent goes and does it.</div>
+  <div class="byline">About 12 minutes &middot; No API key needed</div>
 </div>
 
 <h2><span class="mk">Introduction</span></h2>
-<p>Ask a chatbot to match an invoice to an order and it will tell you how to do it. Ask an agent, and it goes and does it.</p>
-<p>That is the gap this lesson is about. After it, you should be able to say what an agent is, what it is made of, what it costs, and when you are better off without one. You will also have a small one running in Python.</p>
-<p>We use one example for the whole course: an <strong>invoice desk</strong>. An invoice comes in, and before anyone pays it, someone has to find the purchase order it belongs to. Easy, until the order number is missing.</p>
+<p>Open ChatGPT and type: "Find us a dinner table for four on Friday." With nothing but text to work with, you get good advice. Try these places. Call early. Have a backup.</p>
+<p>Helpful, but you still don't have a table. You have to make the calls.</p>
+<p>An agent makes the calls. It checks a restaurant, finds it is full, tries another, and comes back with: "Basil Lane has a table at 7. Shall I book it?"</p>
+<p>That is what this lesson is about. We use this one dinner all the way through.</p>
 
-<h2><span class="mk">1. What Is an Agent? The Plain Version</span></h2>
-<p><mark>In an agent, a language model chooses the next step, your code carries it out, and the result helps the model choose again.</mark> It keeps going until the job is done or it is told to stop.</p>
-<p>Three things to notice:</p>
-<ul>
-<li>You give it a <strong>goal</strong>, not a list of steps.</li>
-<li>It can <strong>do</strong> things, because your code gives it tools.</li>
-<li>It <strong>reacts</strong> to what it finds, so two runs can take different routes.</li>
-</ul>
-
+<h2><span class="mk">1. What Is an AI Agent?</span></h2>
+<p><mark>An agent has a goal and a language model that picks each action, looks at what happened, and picks again.</mark> It keeps going until the job is done or it is told to stop.</p>
 <h3>An easy way to picture it</h3>
-<p>You need to reach a station in a city you don't know. You have three options.</p>
+<p>You have two friends who both know a lot about restaurants.</p>
 <ul>
-<li><strong>Ask a passer-by.</strong> One answer, on the spot. Nobody walks with you to check it.</li>
-<li><strong>Follow printed directions.</strong> They work well until a road is closed.</li>
-<li><strong>Take a taxi.</strong> You name the place. The driver sees the traffic and changes the route.</li>
+<li><strong>The first gives great advice.</strong> Then the call ends, and the rest is up to you.</li>
+<li><strong>The second picks up the phone.</strong> The first place is full, so they ring the next one. They call you back when there is something to decide.</li>
 </ul>
-<p>The passer-by is a single model call. The printed directions are a workflow. The taxi driver is an agent.</p>
+<p>Both know the same things. Only the second one gets you dinner.</p>
 <h3>Where this picture breaks down</h3>
-<p>A good taxi driver knows the city, and tells you when they are lost. A model may do neither. It can take a wrong turn and sound just as sure as when it is right. It also won&rsquo;t remember yesterday&rsquo;s trip unless your code saves it.</p>
-<p>So keep the taxi for the idea of <em>choosing the route</em>, and drop it when you think about <em>trust</em>. <mark>Trust comes from checks in your code, not from how confident the model sounds.</mark></p>
+<p>A friend knows you, and says "I'm not sure" when they aren't. A model can be wrong and sound certain. So let an agent do the legwork, and keep a check on anything that matters.</p>
 
-<h2><span class="mk">2. Single Call vs. Workflow vs. Agent</span></h2>
-<p>You can build the invoice desk in all three ways, even with the same model.</p>
+<h2><span class="mk">2. Chatbot vs. Agent</span></h2>
 <div class="table-wrap"><table>
-<tr><th>Build</th><th>Who picks the next step</th><th>On the invoice desk</th></tr>
-<tr><td><strong>Single call</strong></td><td>There is no next step</td><td>Pull the supplier, date and total out of a PDF</td></tr>
-<tr><td><strong>Workflow</strong></td><td>You did, when you wrote the code</td><td>Extract, look up the order number, compare totals, file it</td></tr>
-<tr><td><strong>Agent</strong></td><td>The model does, while it runs</td><td>Work out where an invoice belongs when the usual lookup fails</td></tr>
+<tr><th></th><th>Chatbot</th><th>Agent</th></tr>
+<tr><td><strong>You give it</strong></td><td>A question</td><td>A goal</td></tr>
+<tr><td><strong>You get back</strong></td><td>An answer</td><td>A result</td></tr>
+<tr><td><strong>When a place is full</strong></td><td>It never finds out</td><td>It tries the next one</td></tr>
+<tr><td><strong>Who does the work</strong></td><td>You</td><td>It does, inside your limits</td></tr>
 </table></div>
-<p>Anthropic draws the same line in <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents</a>: workflows follow code paths set in advance, and agents direct their own process and tool use.</p>
-
+<p>The line is blurry in real products. When a chat app searches the web or runs code for you, it is working as an agent for that moment.</p>
 <h3>A helpful mental model</h3>
-<p>When you are not sure what you are looking at, ask one question: <mark>who picks the next step?</mark></p>
+<p>Ask one question: <mark>who picks the next step?</mark></p>
 <ul>
-<li>Nobody, it is one and done: <strong>single call</strong>.</li>
-<li>The developer, ahead of time: <strong>workflow</strong>.</li>
-<li>The model, while it runs: <strong>agent</strong>.</li>
+<li><strong>You do</strong>, after reading the answer: it is a chatbot.</li>
+<li><strong>The code does</strong>, the same way every time: it is a workflow.</li>
+<li><strong>The model does</strong>, based on what just happened: it is an agent.</li>
 </ul>
-
 <h3>A concrete example</h3>
-<p>An invoice arrives from Norbury Paper for 412. Send a normal one through all three builds, then send one with no order number.</p>
-
-<div class="fig" id="lanes">
-  <div class="fig-title">Same invoice, three builds</div>
-  <p class="fig-note">Blue steps were chosen by the model. Grey steps were fixed in code.</p>
-  <div class="ctrls"><button id="normal" aria-pressed="true">Normal invoice</button><button id="blank" aria-pressed="false">Order number missing</button></div>
-  <div id="lanebox" aria-live="polite"></div>
+<p>Same request, side by side.</p>
+<div class="fig">
+  <div class="fig-title">Find a table for four on Friday</div>
+  <p class="fig-note">Press Play and compare. This is a scripted example.</p>
+  <div class="ctrls"><button class="go" id="duoplay">Play</button></div>
+  <div class="duo"><div><h4>Chatbot</h4><div id="d0"></div></div><div><h4>Agent</h4><div id="d1"></div></div></div>
 </div>
 
-<p>On the normal invoice, the workflow wins. It gets the right answer with no model deciding anything along the way, so it is cheaper, faster and easier to test. The agent only earns its place on the second invoice.</p>
-
-<h2><span class="mk">3. How the Agent Loop Works</span></h2>
-<p>A driver looks, turns, then looks again. An agent repeats three moves too:</p>
+<h2><span class="mk">3. How an Agent Works</span></h2>
+<p>An agent repeats three moves:</p>
 <ol>
-<li><strong>Decide.</strong> The model reads the goal and everything that has happened so far, then names one action.</li>
-<li><strong>Act.</strong> Your code runs that action. All the model can do is ask. Your code holds the keys, so it can refuse.</li>
-<li><strong>Observe.</strong> The result goes into the history, and the model decides again with one more fact than it had before.</li>
+<li><strong>Decide.</strong> The model picks one action. "Check Olive House at 7."</li>
+<li><strong>Act.</strong> Your code does it.</li>
+<li><strong>Observe.</strong> The result comes back. "Full." Now the model decides again, knowing more.</li>
 </ol>
-<p>The third move is the important one. Without it, the model is guessing what probably happened. With it, <mark>each decision rests on something real.</mark></p>
-
 <div class="fig">
   <div class="fig-title">Watch the loop run</div>
-  <p class="fig-note">Pick a case, then play it or step through. These runs are scripted so you can replay them.</p>
+  <p class="fig-note">Pick an evening, then play it or step through. These runs are scripted.</p>
   <div class="ctrls" id="cases"></div>
   <svg viewBox="5 5 480 195" style="max-width:600px;margin:0 auto" role="img" aria-label="A loop from Decide to Act to Observe and back to Decide, with an exit from Decide to Finish">
     <path class="wire" id="w-act" d="M265 55H325"/><path class="wire" id="w-observe" d="M440 85V150H400"/><path class="wire" id="w-decide" d="M250 150H190V85"/>
     <path class="wire" id="w-finish" d="M115 55H75V130" stroke-dasharray="5 5"/>
     <g class="node" id="n-decide"><rect x="115" y="25" width="150" height="60" rx="12"/><text x="190" y="52">Decide</text><text class="s" x="190" y="71">the model</text></g>
     <g class="node" id="n-act"><rect x="325" y="25" width="150" height="60" rx="12"/><text x="400" y="52">Act</text><text class="s" x="400" y="71">your code</text></g>
-    <g class="node" id="n-observe"><rect x="250" y="120" width="150" height="60" rx="12"/><text x="325" y="147">Observe</text><text class="s" x="325" y="166">add to history</text></g>
-    <g class="node" id="n-finish"><rect x="15" y="130" width="120" height="60" rx="12"/><text x="75" y="157">Finish</text><text class="s" x="75" y="176">or ask a person</text></g>
+    <g class="node" id="n-observe"><rect x="250" y="120" width="150" height="60" rx="12"/><text x="325" y="147">Observe</text><text class="s" x="325" y="166">see the result</text></g>
+    <g class="node" id="n-finish"><rect x="15" y="130" width="120" height="60" rx="12"/><text x="75" y="157">Finish</text><text class="s" x="75" y="176">or ask you</text></g>
     <circle id="ball" r="9" style="transform:translate(190px,25px)"/>
   </svg>
   <div class="ctrls" style="margin:12px 0 0"><button class="go" id="play">Play</button><button id="step">Step</button><button id="reset">Reset</button></div>
@@ -128,84 +120,88 @@
 </div>
 
 <h2><span class="mk">4. Core Components of an Agent</span></h2>
-<p>Every agent has the same four parts, whatever framework it uses.</p>
-<h3>The model: makes the choices</h3>
+<h3>Model</h3>
 <ul>
-<li>Reads the goal and the results up to now</li>
-<li>Picks the next action, or says it is finished</li>
-<li>In the taxi, this is the driver</li>
+<li>Understands the goal</li>
+<li>Picks the next action</li>
 </ul>
-<h3>The tools: do the work</h3>
+<h3>Tools</h3>
 <ul>
-<li>Plain functions, such as "find orders for this supplier"</li>
-<li>Some only look things up. Others change things, so treat those with more care</li>
-<li>In the taxi, these are the wheel and pedals</li>
+<li>The things it can do, such as "check a table" or "make a booking"</li>
+<li>No tools, no actions</li>
 </ul>
-<h3>The history: keeps track</h3>
+<h3>Memory</h3>
 <ul>
-<li>Holds the goal, every action and every result</li>
-<li>Stops the agent from repeating itself</li>
-<li>In the taxi, this is the trip sheet</li>
+<li>What it has tried and what came back</li>
+<li>Without it, the agent rings Olive House again and again</li>
 </ul>
-<h3>Your code: stays in charge</h3>
+<h3>Your code</h3>
 <ul>
-<li>Runs the loop and calls the tools</li>
-<li>Checks permissions, counts steps and ends the run</li>
-<li>In the taxi, this is the dispatcher who can call the car back</li>
+<li>Runs the loop and uses the tools</li>
+<li>Sets the limits, such as "never pay a deposit without asking"</li>
 </ul>
-<p>Switch a part off and see what the invoice desk does without it.</p>
+
+<h2><span class="mk">5. From Simple to Advanced</span></h2>
+<p>Agents are not all alike. Climb the steps and watch the same dinner request get handled in four ways.</p>
 <div class="fig">
-  <div class="fig-title">Take a part away</div>
-  <p class="fig-note">Tap a part to remove it. Tap it again to put it back.</p>
-  <div class="ctrls" id="parts"></div>
-  <p id="partout" aria-live="polite" style="margin:0;min-height:78px"></p>
+  <div class="fig-title">Four steps up</div>
+  <p class="fig-note">Tap a step. Blue shows what the system has at that step.</p>
+  <div class="stairs" id="stairs"></div>
+  <div class="has" id="has"></div>
+  <p id="stairout" aria-live="polite" style="margin:0;min-height:130px"></p>
 </div>
+<p>Higher is not better. Each step costs more, takes longer and gives you more to debug. <mark>Stop at the lowest step that does the job.</mark></p>
 
-<h2><span class="mk">5. A Small Agent in Python</span></h2>
-<p>Here is the whole idea in plain Python. The <code>decide</code> function stands in for a model so that you can run this without an account. Everything around it is the real shape of an agent.</p>
-<pre><code><span class="va">INVOICE</span> = {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;INV-88&quot;</span>, <span class="st">&quot;supplier&quot;</span>: <span class="st">&quot;Norbury Paper&quot;</span>, <span class="st">&quot;po&quot;</span>: <span class="df">None</span>, <span class="st">&quot;total&quot;</span>: <span class="nu">412</span>}
-<span class="va">ORDERS</span> = [{<span class="st">&quot;po&quot;</span>: <span class="st">&quot;PO-310&quot;</span>, <span class="st">&quot;supplier&quot;</span>: <span class="st">&quot;Norbury Paper&quot;</span>, <span class="st">&quot;total&quot;</span>: <span class="nu">412</span>}]
+<h2><span class="mk">6. A Small Agent in Python</span></h2>
+<p>This runs as it is. The <code>decide</code> function stands in for a model, so you don't need an account.</p>
+<pre><code><span class="va">SEATS</span> = {(<span class="st">&quot;Olive House&quot;</span>, <span class="st">&quot;7:00&quot;</span>): <span class="nu">0</span>,
+         (<span class="st">&quot;Olive House&quot;</span>, <span class="st">&quot;8:30&quot;</span>): <span class="nu">0</span>,
+         (<span class="st">&quot;Basil Lane&quot;</span>, <span class="st">&quot;7:00&quot;</span>): <span class="nu">4</span>}
 
-<span class="df">def</span> <span class="fn">find_orders</span>(<span class="va">supplier</span>):
-    <span class="kw">return</span> [<span class="va">o</span> <span class="kw">for</span> <span class="va">o</span> <span class="df">in</span> <span class="va">ORDERS</span> <span class="kw">if</span> <span class="va">o</span>[<span class="st">&quot;supplier&quot;</span>] == <span class="va">supplier</span>]
+<span class="df">def</span> <span class="fn">check_table</span>(<span class="va">place</span>, <span class="va">time</span>):
+    <span class="kw">return</span> <span class="va">SEATS</span>[(<span class="va">place</span>, <span class="va">time</span>)]
 
-<span class="va">TOOLS</span> = {<span class="st">&quot;find_orders&quot;</span>: <span class="va">find_orders</span>}
-
-<span class="df">def</span> <span class="fn">decide</span>(<span class="va">history</span>):
+<span class="df">def</span> <span class="fn">decide</span>(<span class="va">goal</span>, <span class="va">history</span>):
     <span class="st">&quot;&quot;&quot;Stand-in for a model call. Swap in a real model here.&quot;&quot;&quot;</span>
-    <span class="va">last</span> = <span class="va">history</span>[-<span class="nu">1</span>]
-    <span class="kw">if</span> <span class="va">last</span>[<span class="st">&quot;type&quot;</span>] == <span class="st">&quot;goal&quot;</span>:
-        <span class="kw">return</span> {<span class="st">&quot;tool&quot;</span>: <span class="st">&quot;find_orders&quot;</span>, <span class="st">&quot;args&quot;</span>: {<span class="st">&quot;supplier&quot;</span>: <span class="va">INVOICE</span>[<span class="st">&quot;supplier&quot;</span>]}}
-    <span class="kw">if</span> <span class="fn">len</span>(<span class="va">last</span>[<span class="st">&quot;result&quot;</span>]) == <span class="nu">1</span> <span class="kw">and</span> <span class="va">last</span>[<span class="st">&quot;result&quot;</span>][<span class="nu">0</span>][<span class="st">&quot;total&quot;</span>] == <span class="va">INVOICE</span>[<span class="st">&quot;total&quot;</span>]:
-        <span class="kw">return</span> {<span class="st">&quot;finish&quot;</span>: <span class="st">f&quot;</span><span class="st">Match </span>{<span class="va">INVOICE</span>[<span class="st">&#x27;id&#x27;</span>]}<span class="st"> to </span>{<span class="va">last</span>[<span class="st">&#x27;result&#x27;</span>][<span class="nu">0</span>][<span class="st">&#x27;po&#x27;</span>]}<span class="st">&quot;</span>}
-    <span class="kw">return</span> {<span class="st">&quot;finish&quot;</span>: <span class="st">f&quot;</span><span class="st">Ask a person about </span>{<span class="va">INVOICE</span>[<span class="st">&#x27;id&#x27;</span>]}<span class="st">&quot;</span>}
+    <span class="kw">if</span> <span class="va">history</span> <span class="kw">and</span> <span class="va">history</span>[-<span class="nu">1</span>][<span class="st">&quot;seats&quot;</span>] &gt;= <span class="va">goal</span>[<span class="st">&quot;people&quot;</span>]:
+        <span class="va">found</span> = <span class="va">history</span>[-<span class="nu">1</span>]
+        <span class="kw">return</span> {<span class="st">&quot;finish&quot;</span>: <span class="st">f&quot;</span><span class="st">Shall I book </span>{<span class="va">found</span>[<span class="st">&#x27;place&#x27;</span>]}<span class="st"> at </span>{<span class="va">found</span>[<span class="st">&#x27;time&#x27;</span>]}<span class="st">?</span><span class="st">&quot;</span>}
+    <span class="va">tried</span> = [(<span class="va">h</span>[<span class="st">&quot;place&quot;</span>], <span class="va">h</span>[<span class="st">&quot;time&quot;</span>]) <span class="kw">for</span> <span class="va">h</span> <span class="df">in</span> <span class="va">history</span>]
+    <span class="kw">for</span> <span class="va">place</span>, <span class="va">time</span> <span class="df">in</span> <span class="va">SEATS</span>:
+        <span class="kw">if</span> (<span class="va">place</span>, <span class="va">time</span>) <span class="kw">not</span> <span class="df">in</span> <span class="va">tried</span>:
+            <span class="kw">return</span> {<span class="st">&quot;place&quot;</span>: <span class="va">place</span>, <span class="st">&quot;time&quot;</span>: <span class="va">time</span>}
+    <span class="kw">return</span> {<span class="st">&quot;finish&quot;</span>: <span class="st">&quot;Nothing is free. Shall we try Saturday?&quot;</span>}
 
 <span class="df">def</span> <span class="fn">run</span>(<span class="va">goal</span>, <span class="va">max_steps</span>=<span class="nu">5</span>):
-    <span class="va">history</span> = [{<span class="st">&quot;type&quot;</span>: <span class="st">&quot;goal&quot;</span>, <span class="st">&quot;text&quot;</span>: <span class="va">goal</span>}]
+    <span class="va">history</span> = []
     <span class="kw">for</span> <span class="va">_</span> <span class="df">in</span> <span class="fn">range</span>(<span class="va">max_steps</span>):
-        <span class="va">choice</span> = <span class="fn">decide</span>(<span class="va">history</span>)                          <span class="cm"># decide</span>
+        <span class="va">choice</span> = <span class="fn">decide</span>(<span class="va">goal</span>, <span class="va">history</span>)                          <span class="cm"># decide</span>
         <span class="kw">if</span> <span class="st">&quot;finish&quot;</span> <span class="df">in</span> <span class="va">choice</span>:
             <span class="kw">return</span> <span class="va">choice</span>[<span class="st">&quot;finish&quot;</span>]
-        <span class="va">result</span> = <span class="va">TOOLS</span>[<span class="va">choice</span>[<span class="st">&quot;tool&quot;</span>]](**<span class="va">choice</span>[<span class="st">&quot;args&quot;</span>])  <span class="cm"># act</span>
-        <span class="va">history</span>.<span class="fn">append</span>({<span class="st">&quot;type&quot;</span>: <span class="st">&quot;result&quot;</span>, <span class="st">&quot;result&quot;</span>: <span class="va">result</span>})  <span class="cm"># observe</span>
-    <span class="kw">return</span> <span class="st">&quot;Stopped: step limit reached. Handing to a person.&quot;</span>
+        <span class="va">seats</span> = <span class="fn">check_table</span>(<span class="va">choice</span>[<span class="st">&quot;place&quot;</span>], <span class="va">choice</span>[<span class="st">&quot;time&quot;</span>])    <span class="cm"># act</span>
+        <span class="va">history</span>.<span class="fn">append</span>({**<span class="va">choice</span>, <span class="st">&quot;seats&quot;</span>: <span class="va">seats</span>})              <span class="cm"># observe</span>
+    <span class="kw">return</span> <span class="st">&quot;I ran out of steps. Over to you.&quot;</span>
 
-<span class="fn">print</span>(<span class="fn">run</span>(<span class="st">&quot;Match this invoice to a purchase order&quot;</span>))</code></pre>
-<p>It prints <code>Match INV-88 to PO-310</code>. Now add a second Norbury Paper order to <code>ORDERS</code> and run it again. It stops and asks for a person, and you did not touch <code>run</code> at all.</p>
-<div class="tip-box"><strong>Look at what is missing:</strong> there is no framework here. Frameworks add sessions, retries, streaming and tracing around this loop, and we will use one later. When something breaks, this is still the part you will be debugging.</div>
+<span class="fn">print</span>(<span class="fn">run</span>({<span class="st">&quot;people&quot;</span>: <span class="nu">4</span>, <span class="st">&quot;day&quot;</span>: <span class="st">&quot;Friday&quot;</span>}))</code></pre>
+<p>It tries Olive House twice, finds four seats at Basil Lane, and prints <code>Shall I book Basil Lane at 7:00?</code></p>
+<p>Now change that last <code>4</code> in <code>SEATS</code> to <code>2</code> and run it again. This time it suggests Saturday. You didn't touch the loop.</p>
+<div class="tip-box"><strong>Notice how it can end:</strong> it finds a table, it runs out of ideas and asks you, or it hits <code>max_steps</code>. That last one matters. A limit in your code always holds. A limit written in a prompt is only a request.</div>
 
-<h2><span class="mk">6. How an Agent Knows When to Stop</span></h2>
-<p>A <code>for</code> loop over a list ends by itself. This one ends when a model says so, and a model can keep asking for the same search forever. So every agent needs three exits:</p>
+<h2><span class="mk">7. When to Use an Agent, and When Not To</span></h2>
+<h3>Use one when</h3>
 <ul>
-<li><strong>Done.</strong> The goal is met, and ideally something other than the model can confirm it. Here, the totals agree.</li>
-<li><strong>Stuck.</strong> The evidence is unclear, so a person takes over. This is a good outcome, so design for it.</li>
-<li><strong>Out of budget.</strong> A hard cap on steps, time or money that lives in your code and not in the prompt.</li>
+<li>The next step depends on what the last one found</li>
+<li>It needs to look things up or take actions</li>
+<li>A mistake can be caught or undone</li>
 </ul>
-<div class="warn-box"><strong>Common mistake:</strong> writing "stop after five attempts" in the prompt and calling it a limit. That is a request. <code>max_steps</code> is a limit.</div>
-
-<h2><span class="mk">7. What Agents Cost You</span></h2>
-<h3>Mistakes add up</h3>
-<p>Every extra step is another chance to pick badly, and a bad result feeds the next decision. Try the sliders and watch it add up.</p>
+<h3>Skip it when</h3>
+<ul>
+<li>One good answer is enough. "Write a birthday message" needs a chatbot</li>
+<li>The steps never change. Booking the same table every Friday needs a simple script</li>
+<li>A mistake is costly and nobody will check it</li>
+</ul>
+<h3>What it costs</h3>
+<p>Every step adds time and money, and one more chance to go wrong. Try the sliders and watch small mistakes add up.</p>
 <div class="fig">
   <div class="fig-title">How many runs get every step right?</div>
   <label for="acc">Each step is right <b id="accv"></b> of the time</label><input type="range" id="acc" min="80" max="99" value="95">
@@ -213,105 +209,76 @@
   <div class="grid" id="grid" aria-hidden="true"></div>
   <p id="out" aria-live="polite" style="margin:0"></p>
 </div>
-<p>This is a simplified model: it treats steps as independent and assumes no mistake is ever fixed. Real agents can notice an error and recover, which is exactly why the observe step and good checks are worth so much. The direction still holds. Shorter runs with a check in the middle beat long ones without.</p>
+<p>This is simplified. It assumes no mistake ever gets fixed, and real agents can often recover. It still shows why short runs with a check are safer.</p>
 
-<h3>So do time and money</h3>
-<p>In a basic loop like ours, the model gets the whole history again at every step. Step one sends one page. Step two sends two. By step five you have sent 1 + 2 + 3 + 4 + 5 = 15 pages to do five pages of work.</p>
-<p>Double the steps to ten and you send 55 pages, not 30. <mark>Long runs get expensive faster than they get long.</mark> The wait grows too, because each step usually has to finish before the next can start.</p>
-<p>Two things soften this. You can trim the history, and many providers charge less for text they have just seen, which is called prompt caching. Lesson 4 covers both. The cheapest step is still the one you didn't need.</p>
-
-<h2><span class="mk">8. How Much Freedom to Give an Agent</span></h2>
-<p>"Agent or not" sounds like a yes or no question. In real projects it is a dial. Start low, and turn it up as the results earn it.</p>
-<div class="fig">
-  <div class="fig-title">The freedom dial</div>
-  <label for="rope">Slide to give the invoice desk more freedom</label>
-  <input type="range" id="rope" min="0" max="4" value="1">
-  <p id="ropeout" aria-live="polite" style="margin:0;min-height:104px"></p>
-</div>
-<p>More freedom saves more of your time, and it makes a mistake travel further. Plenty of useful systems stay in the middle for good, and that is a fine place to stay.</p>
-
-<h2><span class="mk">9. When to Use an Agent, and When Not To</span></h2>
-<p>You don&rsquo;t need a taxi to reach the end of your street. Ask these in order, and stop at the first yes.</p>
-<ol>
-<li><strong>Can one model call do it?</strong> Then make one call.</li>
-<li><strong>Can you draw the steps before you see the input?</strong> Then write a workflow.</li>
-<li><strong>Is a wrong action expensive and hard to undo, with nobody checking?</strong> Then don't automate that action yet. Let the system propose, and let a person approve.</li>
-<li><strong>Does the next step really depend on what the last one found?</strong> Now you have a job for an agent.</li>
-</ol>
-<p>Most good systems mix them. Our invoice desk will send ordinary invoices down a workflow, and call the agent only for the odd ones.</p>
-
-
-<h2><span class="mk">10. Real-World Examples</span></h2>
-<h3>Finding a cover teacher</h3>
+<h2><span class="mk">8. Real-World Examples</span></h2>
+<h3>At school: finding a cover teacher</h3>
 <ol>
 <li>A teacher calls in sick at 7 a.m.</li>
-<li>The agent checks who is free for each lesson.</li>
-<li>It messages the best fit, who says no.</li>
-<li>It moves to the next person, and swaps two lessons to make it work.</li>
-<li>The school office approves the new timetable.</li>
+<li>The agent checks who is free and messages the best fit.</li>
+<li>They say no, so it asks the next person.</li>
+<li>The office approves the new timetable.</li>
 </ol>
-<p><strong>Why an agent:</strong> who you ask next depends on who just said no.</p>
-<h3>Explaining a stock count that is off by 40</h3>
+<h3>In software: a test that fails only sometimes</h3>
 <ol>
-<li>The count says 160 boxes. The system says 200.</li>
-<li>The agent checks recent deliveries. All fine.</li>
-<li>It checks returns and finds a pallet of 40 booked in twice.</li>
-<li>It drafts the correction and asks the manager to confirm.</li>
+<li>The agent runs the test 20 times. It fails three times.</li>
+<li>It reads the three failures. All of them ran just after midnight UTC.</li>
+<li>It finds code that mixes up two time zones.</li>
+<li>It suggests a fix, runs the test again, and opens it for review.</li>
 </ol>
-<p><strong>Why an agent:</strong> each clue decides where to look next.</p>
-<h3>Writing podcast show notes</h3>
+<h3>At home: a weekly shopping order</h3>
 <ol>
-<li>Transcribe the episode.</li>
-<li>Summarize it.</li>
-<li>Put it in the usual format.</li>
+<li>You order the same ten things every Sunday.</li>
+<li>A saved basket does this with one tap.</li>
 </ol>
-<p><strong>Why not an agent:</strong> the steps are the same every week. A workflow is cheaper and easier to test.</p>
+<p>The first two need an agent, because each result changes the next step. The third one doesn't.</p>
 
-<h2><span class="mk">11. Where Google Cloud Fits In</span></h2>
-<p>Nothing so far needs a cloud account. When we ship the invoice desk in Part 4, we will use three pieces, so here are the names:</p>
+<h2><span class="mk">9. Explain It Like I'm New</span></h2>
+<p>Maya wants a birthday cake for Saturday.</p>
+<p>She asks her brother. He says, "Try the bakery on Mill Road, and order early." Good advice. He goes back to his game.</p>
+<p>She asks her aunt. Her aunt walks to Mill Road. Closed for the week. She tries the next bakery. They have cakes, but only with nuts, and Maya's friend can't eat nuts. So she tries a third, finds the right one, and calls: "Chocolate, no nuts, ready Saturday. Shall I pay for it?"</p>
+<p>Her brother is a chatbot. Her aunt is an agent. Her aunt didn't know more about cakes. She could go and look, she remembered the nuts, and she changed her plan when a door was shut. And she asked before spending the money.</p>
+
+<h2><span class="mk">10. Where Google Cloud Fits In</span></h2>
+<p>You don't need a cloud account yet. Later in the course we use three things:</p>
 <ul>
-<li><strong>Gemini</strong> models do the driving.</li>
-<li><strong><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit</a></strong> gives you a tested version of the loop you just wrote.</li>
-<li><strong><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a></strong> runs it in production. This is the newer name for Vertex AI, so older tutorials will use the old one.</li>
+<li><strong>Gemini:</strong> the model that decides.</li>
+<li><strong><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit</a>:</strong> a ready-made version of the loop above.</li>
+<li><strong><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a>:</strong> the place to run it. Older tutorials call it Vertex AI.</li>
 </ul>
 
-<h2><span class="mk">12. Summary Table</span></h2>
+<h2><span class="mk">11. Summary Table</span></h2>
 <div class="table-wrap"><table>
-<tr><th></th><th>Single call</th><th>Workflow</th><th>Agent</th></tr>
-<tr><td><strong>Next step chosen by</strong></td><td>Nobody</td><td>You, in advance</td><td>The model, as it runs</td></tr>
-<tr><td><strong>Handles surprises</strong></td><td>No</td><td>Only the ones you planned for</td><td>Often</td></tr>
-<tr><td><strong>Cost and wait</strong></td><td>Lowest</td><td>Predictable</td><td>Higher, and it varies</td></tr>
-<tr><td><strong>Testing</strong></td><td>Easy</td><td>Easy, step by step</td><td>Harder, routes differ</td></tr>
-<tr><td><strong>Good for</strong></td><td>Translating a menu</td><td>Weekly show notes</td><td>Finding a cover teacher</td></tr>
+<tr><th></th><th>Chatbot</th><th>Workflow</th><th>Agent</th></tr>
+<tr><td><strong>Next step chosen by</strong></td><td>You</td><td>The code</td><td>The model</td></tr>
+<tr><td><strong>Handles surprises</strong></td><td>No</td><td>Only planned ones</td><td>Often</td></tr>
+<tr><td><strong>Cost and time</strong></td><td>Low</td><td>Low, predictable</td><td>Higher, varies</td></tr>
+<tr><td><strong>Good for</strong></td><td>Dinner ideas</td><td>The same table every Friday</td><td>Finding a table on a busy night</td></tr>
 </table></div>
 
-<h2><span class="mk">13. Key Takeaways</span></h2>
+<h2><span class="mk">12. Key Takeaways</span></h2>
 <ul>
-<li>An agent is a model that picks its own next step, inside a loop that you control.</li>
-<li>The loop is decide, act, observe. The model asks, and your code does.</li>
-<li>Give every agent three exits: done, stuck and out of budget. Put the last one in code.</li>
-<li>It takes four parts: a model, tools, a history, and your code in charge of all three.</li>
-<li>A model can be wrong and sound certain, so check results in code.</li>
-<li>Freedom is a dial. Start low and turn it up when the results earn it.</li>
-<li>Agents cost more and can wander. If you can draw the steps up front, a workflow is the better build.</li>
+<li>A chatbot answers. An agent acts, looks at the result and adjusts.</li>
+<li>The loop is decide, act, observe.</li>
+<li>Four parts: model, tools, memory and your code.</li>
+<li>Start simple. Go up a step only when the job needs it.</li>
+<li>Put limits in code, and ask a person before anything costly.</li>
 </ul>
 
-<h2><span class="mk">14. Check Yourself</span></h2>
-<details><summary>A support bot sorts each message into one of four queues, then sends a template. Is it an agent?</summary><p>No. The model makes a choice, but the path was fixed in advance: sort, then send. It is a workflow with a model inside it.</p></details>
-<details><summary>Your agent calls the same search six times with the same input. Which part do you fix first?</summary><p>Put a cap in the code so that it can't run away. Then look at what the search returned. An empty list with no explanation gives the model nothing to change its mind with. "No orders for that supplier, try the parent company" does.</p></details>
-<details><summary>We compared an agent to a taxi driver. Where does that comparison mislead you?</summary><p>It suggests local knowledge and honest doubt. A model can lack both, so your code has to check the result and set the limits.</p></details>
-<details><summary>Where would you use an agent in your own work, and what is its "stuck" exit?</summary><p>If you can't name who takes over when it is stuck, settle that before you write any code.</p></details>
-
-<div class="goal"><strong>Goal</strong>Take one task you do every week. Say whether it is a single call, a workflow or an agent, and defend it using only the question "who picks the next step?"</div>
+<h2><span class="mk">13. Check Yourself</span></h2>
+<details><summary>An app sends you a weather summary at 8 every morning. Is it an agent?</summary><p>No. The steps are the same every day, so it is a workflow, even if a model writes the summary.</p></details>
+<details><summary>Your dinner agent keeps checking the same full restaurant. Which part is broken?</summary><p>Most likely memory. It can't see that it already tried. A step limit in your code stops the damage while you fix it.</p></details>
+<details><summary>Should the agent pay a 50 deposit without asking you?</summary><p>That depends on you, not the model. Decide the limit, then put it in code.</p></details>
+<div class="goal"><strong>Goal</strong>Name one thing you do every week. Is it a job for a chatbot, a workflow or an agent? Say why in one sentence.</div>
 
 <h2><span class="mk">What Is Next?</span></h2>
-<p>In lesson 2 we open up the "decide" step. What does the model actually see when it chooses, and why does it sometimes choose badly?</p>
+<p>We said the model decides. But how? In lesson 2 we look at what it sees when it makes a choice, and why it sometimes picks badly.</p>
 
 <hr class="section-divider">
 <h2><span class="mk">Sources</span></h2>
 <ul>
-<li><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents</a>, Anthropic. The workflow and agent distinction, and advice on stopping conditions.</li>
-<li><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">LLM agents</a>, Agent Development Kit docs. How a production framework lets the model choose tools.</li>
+<li><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents</a>, Anthropic. The difference between workflows and agents, and why to start simple.</li>
+<li><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">LLM agents</a>, Agent Development Kit docs.</li>
 </ul>
 
 <div class="lesson-nav"><a href="../">&larr; All lessons</a><span>Next: How the Model Makes Decisions (coming soon)</span></div>
@@ -320,26 +287,17 @@
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)}, still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Figure 1
-  var L={normal:[['Single call',[['Read invoice','model'],['Answers, but never checked the order','bad']]],
-      ['Workflow',[['Read invoice',''],['Look up order',''],['Compare totals',''],['Matched','ok']]],
-      ['Agent',[['Look up order','model'],['Compare totals','model'],['Matched, with more model calls','ok']]]],
-    blank:[['Single call',[['Read invoice','model'],['Has no way to look anything up','bad']]],
-      ['Workflow',[['Read invoice',''],['Look up order',''],['Nothing to look up, fails','bad']]],
-      ['Agent',[['Order number is blank','model'],['Search by supplier','model'],['One order, same total','model'],['Matched','ok']]]]};
-  var lt=[];
-  function lanes(k){
-    lt.forEach(clearTimeout); lt=[];
-    $('normal').setAttribute('aria-pressed',k==='normal'); $('blank').setAttribute('aria-pressed',k==='blank');
-    $('lanebox').innerHTML=L[k].map(function(r){return '<div class="lane"><strong>'+r[0]+'</strong><div class="chips">'+r[1].map(function(c){return '<span class="chip '+c[1]+'">'+c[0]+'</span>'}).join('')+'</div></div>'}).join('');
-    [].forEach.call(document.querySelectorAll('.chips'),function(row){[].forEach.call(row.children,function(c,i){
-      if(still)c.classList.add('show'); else lt.push(setTimeout(function(){c.classList.add('show')},250+i*550));});});
-  }
-  $('normal').onclick=function(){lanes('normal')}; $('blank').onclick=function(){lanes('blank')}; lanes('normal');
-  // Figure 2
-  var C={'Blank order number':[['decide','No order number. Search by supplier instead.'],['act','find_orders("Norbury Paper")'],['observe','One order: PO-310, total 412.'],['decide','Same supplier, same total. That is enough.'],['finish','Match INV-88 to PO-310.','done']],
-    'Two possible orders':[['decide','No order number. Search by supplier.'],['act','find_orders("Norbury Paper")'],['observe','Two orders, both for 412.'],['decide','I can\'t tell them apart from here.'],['finish','Ask the buyer which order this is.','stop']],
-    'Search keeps failing':[['decide','Search by supplier.'],['act','find_orders("Norbury Papr")'],['observe','No orders found.'],['decide','Try the same search again.'],['act','find_orders("Norbury Papr")'],['observe','No orders found.'],['finish','Step limit hit. Hand over to a person.','stop']]};
+  // Chatbot and agent, side by side
+  var D=[[['you','Find a table for four on Friday.'],0,['','Popular places fill up on Fridays. Try Olive House or Basil Lane, and call early.'],0,0,['','Is there anything else I can help with?']],
+    [['you','Find a table for four on Friday.'],['','Checking Olive House at 7.'],['','Full. Trying 8:30.'],['','Full too. Trying Basil Lane at 7.'],['','Four seats free.'],['ok','Basil Lane has a table at 7. Shall I book it?']]], dt=[];
+  [0,1].forEach(function(k){$('d'+k).innerHTML=D[k].map(function(m,i){return m?'<div class="msg '+m[0]+(still?' in':'')+'" data-i="'+i+'">'+m[1]+'</div>':''}).join('')});
+  function duo(){dt.forEach(clearTimeout); dt=[]; var ms=document.querySelectorAll('.msg'); [].forEach.call(ms,function(m){m.classList.remove('in')});
+    [].forEach.call(ms,function(m){dt.push(setTimeout(function(){m.classList.add('in')},still?0:200+m.dataset.i*1300))}); $('duoplay').textContent='Play again'}
+  $('duoplay').onclick=duo;
+  // The loop
+  var C={'Second choice is free':[['decide','Start with Olive House at 7.'],['act','Check Olive House'],['observe','Full.'],['decide','Try Basil Lane.'],['act','Check Basil Lane'],['observe','Four seats free at 7.'],['finish','Shall I book Basil Lane at 7?','done']],
+    'A choice for you':[['decide','Start with Olive House at 7.'],['act','Check Olive House'],['observe','Full at 7. Free at 9:30.'],['finish','Is 9:30 too late, or shall I try elsewhere?','stop']],
+    'Everything is full':[['decide','Start with Olive House at 7.'],['act','Check Olive House'],['observe','Full.'],['decide','Try Basil Lane.'],['act','Check Basil Lane'],['observe','Full.'],['finish','Nothing is free. Shall we try Saturday?','stop']]};
   var P={decide:[190,25],act:[400,25],observe:[325,120],finish:[75,130]}, cur=Object.keys(C)[0], i=0, t=null;
   $('cases').innerHTML=Object.keys(C).map(function(k){return '<button data-k="'+k+'">'+k+'</button>'}).join('');
   function clear(){['decide','act','observe','finish'].forEach(function(n){$('n-'+n).setAttribute('class','node');$('w-'+n).setAttribute('class','wire')})}
@@ -352,26 +310,22 @@
     if(++i>=C[cur].length){halt(); $('step').disabled=true}}
   $('cases').onclick=function(e){if(e.target.dataset.k){cur=e.target.dataset.k; reset()}};
   $('step').onclick=function(){halt(); step()}; $('reset').onclick=reset;
-  $('play').onclick=function(){if(t){halt();return} if(i>=C[cur].length)reset(); $('play').textContent='Pause'; t=setInterval(step,1300); step()};
+  $('play').onclick=function(){if(t){halt();return} if(i>=C[cur].length)reset(); $('play').textContent='Pause'; t=setInterval(step,1600); step()};
   reset();
-  // Parts
-  var Q=[['Model','The invoice arrives and nothing chooses what to do. You are back to fixed rules, and the blank order number stops them cold.'],
-    ['Tools','It says "I would search for orders from Norbury Paper." Then nothing happens. Good idea, no hands on the wheel.'],
-    ['History','It searches, finds PO-310, and forgets. Next step, it searches again. And again.'],
-    ['Your code','No one runs the search, checks the result or counts the steps. The model has an opinion and nobody to act on it.']], off=-1;
-  function parts(){
-    $('parts').innerHTML=Q.map(function(q,k){return '<button data-k="'+k+'" aria-pressed="'+(k===off)+'">'+(k===off?'No '+q[0].toLowerCase():q[0])+'</button>'}).join('');
-    $('partout').innerHTML=off<0?'<strong>All four in place.</strong> It searches by supplier, sees one order for the same total, and matches INV-88 to PO-310.':'<strong>Without '+(off===3?'your code':off===0?'the model':off===1?'tools':'a history')+':</strong> '+Q[off][1];
+  // Four steps up
+  var H=['Model','Tools','Memory','Other agents'], U=[
+    ['Gives ideas',[1,0,0,0],'It suggests three restaurants. It can\'t tell you if any of them has a table.','You only need an idea or an answer.'],
+    ['Looks it up',[1,1,0,0],'It checks Olive House and reports back: "Full on Friday." Then it waits for you.','One quick check settles it.'],
+    ['Finishes the job',[1,1,1,0],'It works through the list, remembers what was full, and comes back with a table to confirm.','The path depends on what it finds.'],
+    ['Works as a team',[1,1,1,1],'One agent finds the table, another arranges the taxi, a third checks everyone\'s allergies. A lead agent puts it together.','The job has separate parts that need different tools.']], u=0;
+  $('stairs').innerHTML=U.map(function(x,k){return '<button data-k="'+k+'" style="min-height:'+(52+k*30)+'px">'+x[0]+'</button>'}).join('');
+  function stair(){
+    [].forEach.call($('stairs').children,function(b,k){b.setAttribute('aria-pressed',k===u); b.className=k<u?'past':''});
+    $('has').innerHTML=H.map(function(h,k){return '<span class="'+(U[u][1][k]?'y':'')+'">'+h+'</span>'}).join('');
+    $('stairout').innerHTML='<strong>What happens:</strong> '+U[u][2]+'<br><strong>Enough when:</strong> '+U[u][3];
   }
-  $('parts').onclick=function(e){var k=e.target.dataset.k; if(k===undefined)return; off=off===+k?-1:+k; parts(); $('parts').children[k].focus()}; parts();
-  // Freedom dial
-  var F=[['Reads only','It pulls the supplier and total off the page. You do the rest.','A wrong number sits on a screen until you spot it.'],
-    ['Suggests','It searches for the order and says which one it thinks fits. You file it.','You lose a minute checking a bad suggestion.'],
-    ['Asks first','It fills in the match and waits for your click.','You click yes without looking, because the last fifty were right.'],
-    ['Acts inside limits','It files matches under 500 by itself and sends you the rest.','A small wrong match goes through, and you find it at month end.'],
-    ['Acts alone','It files everything and approves payment.','Money leaves the account before anyone has looked.']];
-  $('rope').oninput=function(){var f=F[+$('rope').value]; $('rope').setAttribute('aria-valuetext',f[0]); $('ropeout').innerHTML='<strong>'+f[0]+'.</strong> '+f[1]+'<br><strong>If it goes wrong:</strong> '+f[2]}; $('rope').oninput();
-  // Figure 3
+  $('stairs').onclick=function(e){if(e.target.dataset.k){u=+e.target.dataset.k; stair()}}; stair();
+  // Errors add up
   $('grid').innerHTML=new Array(101).join('<i></i>');
   function calc(){var a=+$('acc').value,n=+$('len').value,p=Math.round(Math.pow(a/100,n)*100);
     $('accv').textContent=a+'%'; $('lenv').textContent=n;
