@@ -67,6 +67,9 @@
 <li><strong>Take a taxi.</strong> You name the place. The driver sees the traffic and changes the route.</li>
 </ul>
 <p>The passer-by is a single model call. The printed directions are a workflow. The taxi driver is an agent.</p>
+<h3>Where this picture breaks down</h3>
+<p>A good taxi driver knows the city, and tells you when they are lost. A model may do neither. It can take a wrong turn and sound just as sure as when it is right. It also won&rsquo;t remember yesterday&rsquo;s trip unless your code saves it.</p>
+<p>So keep the taxi for the idea of <em>choosing the route</em>, and drop it when you think about <em>trust</em>. <mark>Trust comes from checks in your code, not from how confident the model sounds.</mark></p>
 
 <h2><span class="mk">2. Single Call vs. Workflow vs. Agent</span></h2>
 <p>You can build the invoice desk in all three ways, even with the same model.</p>
@@ -288,6 +291,7 @@
 <li>The loop is decide, act, observe. The model asks, and your code does.</li>
 <li>Give every agent three exits: done, stuck and out of budget. Put the last one in code.</li>
 <li>It takes four parts: a model, tools, a history, and your code in charge of all three.</li>
+<li>A model can be wrong and sound certain, so check results in code.</li>
 <li>Freedom is a dial. Start low and turn it up when the results earn it.</li>
 <li>Agents cost more and can wander. If you can draw the steps up front, a workflow is the better build.</li>
 </ul>
@@ -295,6 +299,7 @@
 <h2><span class="mk">14. Check Yourself</span></h2>
 <details><summary>A support bot sorts each message into one of four queues, then sends a template. Is it an agent?</summary><p>No. The model makes a choice, but the path was fixed in advance: sort, then send. It is a workflow with a model inside it.</p></details>
 <details><summary>Your agent calls the same search six times with the same input. Which part do you fix first?</summary><p>Put a cap in the code so that it can't run away. Then look at what the search returned. An empty list with no explanation gives the model nothing to change its mind with. "No orders for that supplier, try the parent company" does.</p></details>
+<details><summary>We compared an agent to a taxi driver. Where does that comparison mislead you?</summary><p>It suggests local knowledge and honest doubt. A model can lack both, so your code has to check the result and set the limits.</p></details>
 <details><summary>Where would you use an agent in your own work, and what is its "stuck" exit?</summary><p>If you can't name who takes over when it is stuck, settle that before you write any code.</p></details>
 
 <div class="goal"><strong>Goal</strong>Take one task you do every week. Say whether it is a single call, a workflow or an agent, and defend it using only the question "who picks the next step?"</div>
