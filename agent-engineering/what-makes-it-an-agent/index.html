@@ -42,7 +42,7 @@
   <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 1</div>
   <h1>What Makes It an Agent?</h1>
   <div class="sub">One question separates an agent from everything else: who picks the next step?</div>
-  <div class="byline">About 12 minutes &middot; No API key needed</div>
+  <div class="byline">About 18 minutes &middot; No API key needed</div>
 </div>
 
 <p>An accounts clerk gets an invoice from Norbury Paper for 412. Before anyone pays it, the clerk has to find the purchase order it belongs to and check that the two agree. Most days that takes a minute. Then an invoice turns up with the order number left blank.</p>
@@ -57,7 +57,7 @@
 <li><strong>Take a taxi.</strong> You name the place. The driver looks at the traffic, turns off early, and gets you there by a route nobody wrote down.</li>
 </ul>
 <p>A single model call is the passer-by. A workflow is the printed directions. <mark>An agent is the taxi driver: you give it the destination, and it works out the turns.</mark></p>
-<p>The taxi also costs more, and now and then you get a driver who circles the block with the meter running. Keep that in mind. It comes back in section 5.</p>
+<p>The taxi also costs more, and now and then you get a driver who circles the block with the meter running. Keep that in mind. It comes back when we talk about stopping.</p>
 
 <h2><span class="mk">2. The Test: Who Picks the Next Step?</span></h2>
 <p>Back to the invoice desk. You can build it in the same three ways, and you can even use the same model in all three. <mark>What changes is who holds the steering wheel.</mark></p>
@@ -105,7 +105,23 @@
   <ol id="log" aria-live="polite"></ol>
 </div>
 
-<h2><span class="mk">4. Build It in 30 Lines</span></h2>
+<h2><span class="mk">4. What Is Inside the Taxi?</span></h2>
+<p>Four parts make the ride work. Take any one away and you still have something, but it no longer gets you to the station.</p>
+<ul>
+<li><strong>The driver</strong> is the model. It reads the situation and chooses.</li>
+<li><strong>The pedals and wheel</strong> are the tools. They turn a choice into something that happens.</li>
+<li><strong>The trip sheet</strong> is the history. It records where you have already been.</li>
+<li><strong>The dispatcher</strong> is your code. It passes messages along, watches the meter and can call the car back.</li>
+</ul>
+<p>Beginners pour their effort into the driver. In practice, a lot of agent bugs live in the other three. Switch a part off and see what the invoice desk does without it.</p>
+<div class="fig">
+  <div class="fig-title">Take a part away</div>
+  <p class="fig-note">Tap a part to remove it. Tap it again to put it back.</p>
+  <div class="ctrls" id="parts"></div>
+  <p id="partout" aria-live="polite" style="margin:0;min-height:78px"></p>
+</div>
+
+<h2><span class="mk">5. Build It in 30 Lines</span></h2>
 <p>Here is the whole idea in plain Python. The <code>decide</code> function stands in for a model so that you can run this without an account. Everything around it is the real shape of an agent.</p>
 <pre><code><span class="va">INVOICE</span> = {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;INV-88&quot;</span>, <span class="st">&quot;supplier&quot;</span>: <span class="st">&quot;Norbury Paper&quot;</span>, <span class="st">&quot;po&quot;</span>: <span class="df">None</span>, <span class="st">&quot;total&quot;</span>: <span class="nu">412</span>}
 <span class="va">ORDERS</span> = [{<span class="st">&quot;po&quot;</span>: <span class="st">&quot;PO-310&quot;</span>, <span class="st">&quot;supplier&quot;</span>: <span class="st">&quot;Norbury Paper&quot;</span>, <span class="st">&quot;total&quot;</span>: <span class="nu">412</span>}]
@@ -138,7 +154,7 @@
 <p>It prints <code>Match INV-88 to PO-310</code>. Now add a second Norbury Paper order to <code>ORDERS</code> and run it again. It stops and asks for a person, and you did not touch <code>run</code> at all.</p>
 <div class="tip-box"><strong>Look at what is missing:</strong> there is no framework here. Frameworks add sessions, retries, streaming and tracing around this loop, and we will use one later. When something breaks, this is still the part you will be debugging.</div>
 
-<h2><span class="mk">5. An Agent Needs a Way to Stop</span></h2>
+<h2><span class="mk">6. An Agent Needs a Way to Stop</span></h2>
 <p>A <code>for</code> loop over a list ends by itself. This one ends when a model says so, and a model can keep asking for the same search forever. So every agent needs three exits:</p>
 <ul>
 <li><strong>Done.</strong> The goal is met, and ideally something other than the model can confirm it. Here, the totals agree.</li>
@@ -147,7 +163,7 @@
 </ul>
 <div class="warn-box"><strong>Common mistake:</strong> writing "stop after five attempts" in the prompt and calling it a limit. That is a request. <code>max_steps</code> is a limit.</div>
 
-<h2><span class="mk">6. Why Long Runs Go Wrong</span></h2>
+<h2><span class="mk">7. Why Long Runs Go Wrong</span></h2>
 <p>Here is the honest part. Freedom has a price. Every extra step is another chance to pick badly, and a bad result feeds the next decision. Try the sliders and watch it add up.</p>
 <div class="fig">
   <div class="fig-title">How many runs get every step right?</div>
@@ -158,7 +174,22 @@
 </div>
 <p>This is a simplified model: it treats steps as independent and assumes no mistake is ever fixed. Real agents can notice an error and recover, which is exactly why the observe step and good checks are worth so much. The direction still holds. Shorter runs with a check in the middle beat long ones without.</p>
 
-<h2><span class="mk">7. Should This Be an Agent?</span></h2>
+<h2><span class="mk">8. The Meter Is Running</span></h2>
+<p>There is a second cost, and it is easy to miss. In a basic loop like ours, the model gets the whole trip sheet again at every step. Step one sends one page. Step two sends two. By step five you have sent 1 + 2 + 3 + 4 + 5 = 15 pages to do five pages of work.</p>
+<p>Double the steps to ten and you send 55 pages, not 30. <mark>Long runs get expensive faster than they get long.</mark> The wait grows too, because each step usually has to finish before the next can start.</p>
+<p>Prompt caching and trimming the history both soften this, and lesson 4 covers them. The cheapest step is still the one you didn't need.</p>
+
+<h2><span class="mk">9. How Much Rope Should You Give It?</span></h2>
+<p>"Agent or not" sounds like a yes or no question. In real projects it is a dial. You wouldn't hand a new driver the keys to the whole fleet, so start low and turn it up as the results earn it.</p>
+<div class="fig">
+  <div class="fig-title">The freedom dial</div>
+  <label for="rope">Slide to give the invoice desk more freedom</label>
+  <input type="range" id="rope" min="0" max="4" value="1">
+  <p id="ropeout" aria-live="polite" style="margin:0;min-height:104px"></p>
+</div>
+<p>More freedom saves more of your time, and it makes a mistake travel further. Plenty of useful systems stay in the middle for good, and that is a fine place to stay.</p>
+
+<h2><span class="mk">10. Should This Be an Agent?</span></h2>
 <p>Nobody takes a taxi to the end of their own street. Ask these in order, and stop at the first yes.</p>
 <ol>
 <li><strong>Can one model call do it?</strong> Then make one call.</li>
@@ -168,15 +199,34 @@
 </ol>
 <p>Most good systems mix them. Our invoice desk will send ordinary invoices down a workflow, and call the agent only for the odd ones.</p>
 
-<h2><span class="mk">8. The Short Version</span></h2>
+<p>Here is the same test on work that has nothing to do with invoices.</p>
+<div class="table-wrap"><table>
+<tr><th>Job</th><th>Build</th><th>Why</th></tr>
+<tr><td>Translate a cafe menu</td><td><strong>Single call</strong></td><td>Everything it needs is already on the page</td></tr>
+<tr><td>Turn each podcast episode into show notes</td><td><strong>Workflow</strong></td><td>Transcribe, summarize, format. Same order every week</td></tr>
+<tr><td>Find cover when a teacher calls in sick</td><td><strong>Agent</strong></td><td>Who you ask next depends on who just said no</td></tr>
+<tr><td>Work out why a warehouse count is off by 40</td><td><strong>Agent</strong></td><td>Each clue decides where to look next</td></tr>
+</table></div>
+
+<h2><span class="mk">11. Where Google Cloud Comes In</span></h2>
+<p>Nothing so far needs a cloud account, and that is on purpose. When we ship the invoice desk in Part 4, we will use three pieces, so here are the names:</p>
+<ul>
+<li><strong>Gemini</strong> models do the driving.</li>
+<li><strong><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit</a></strong> gives you a tested version of the loop you just wrote.</li>
+<li><strong><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a></strong> runs it in production. This is the newer name for Vertex AI, so older tutorials will use the old one.</li>
+</ul>
+
+<h2><span class="mk">12. The Short Version</span></h2>
 <ul>
 <li>An agent is a model that picks its own next step, inside a loop that you control.</li>
 <li>The loop is decide, act, observe. The model asks, and your code does.</li>
 <li>Give every agent three exits: done, stuck and out of budget. Put the last one in code.</li>
+<li>It takes four parts: a model, tools, a history, and your code in charge of all three.</li>
+<li>Freedom is a dial. Start low and turn it up when the results earn it.</li>
 <li>Agents cost more and can wander. If you can draw the steps up front, a workflow is the better build.</li>
 </ul>
 
-<h2><span class="mk">9. Check Yourself</span></h2>
+<h2><span class="mk">13. Check Yourself</span></h2>
 <details><summary>A support bot sorts each message into one of four queues, then sends a template. Is it an agent?</summary><p>No. The model makes a choice, but the path was fixed in advance: sort, then send. It is a workflow with a model inside it.</p></details>
 <details><summary>Your agent calls the same search six times with the same input. Which part do you fix first?</summary><p>Put a cap in the code so that it can't run away. Then look at what the search returned. An empty list with no explanation gives the model nothing to change its mind with. "No orders for that supplier, try the parent company" does.</p></details>
 <details><summary>Where would you use an agent in your own work, and what is its "stuck" exit?</summary><p>If you can't name who takes over when it is stuck, settle that before you write any code.</p></details>
@@ -231,6 +281,23 @@
   $('step').onclick=function(){halt(); step()}; $('reset').onclick=reset;
   $('play').onclick=function(){if(t){halt();return} if(i>=C[cur].length)reset(); $('play').textContent='Pause'; t=setInterval(step,1300); step()};
   reset();
+  // Parts
+  var Q=[['Model','The invoice arrives and nothing chooses what to do. You are back to fixed rules, and the blank order number stops them cold.'],
+    ['Tools','It says "I would search for orders from Norbury Paper." Then nothing happens. Good idea, no hands on the wheel.'],
+    ['History','It searches, finds PO-310, and forgets. Next step, it searches again. And again.'],
+    ['Your code','No one runs the search, checks the result or counts the steps. The model has an opinion and nobody to act on it.']], off=-1;
+  function parts(){
+    $('parts').innerHTML=Q.map(function(q,k){return '<button data-k="'+k+'" aria-pressed="'+(k===off)+'">'+(k===off?'No '+q[0].toLowerCase():q[0])+'</button>'}).join('');
+    $('partout').innerHTML=off<0?'<strong>All four in place.</strong> It searches by supplier, sees one order for the same total, and matches INV-88 to PO-310.':'<strong>Without '+(off===3?'your code':off===0?'the model':off===1?'tools':'a history')+':</strong> '+Q[off][1];
+  }
+  $('parts').onclick=function(e){var k=e.target.dataset.k; if(k===undefined)return; off=off===+k?-1:+k; parts(); $('parts').children[k].focus()}; parts();
+  // Freedom dial
+  var F=[['Reads only','It pulls the supplier and total off the page. You do the rest.','A wrong number sits on a screen until you spot it.'],
+    ['Suggests','It searches for the order and says which one it thinks fits. You file it.','You lose a minute checking a bad suggestion.'],
+    ['Asks first','It fills in the match and waits for your click.','You click yes without looking, because the last fifty were right.'],
+    ['Acts inside limits','It files matches under 500 by itself and sends you the rest.','A small wrong match goes through, and you find it at month end.'],
+    ['Acts alone','It files everything and approves payment.','Money leaves the account before anyone has looked.']];
+  $('rope').oninput=function(){var f=F[+$('rope').value]; $('rope').setAttribute('aria-valuetext',f[0]); $('ropeout').innerHTML='<strong>'+f[0]+'.</strong> '+f[1]+'<br><strong>If it goes wrong:</strong> '+f[2]}; $('rope').oninput();
   // Figure 3
   $('grid').innerHTML=new Array(101).join('<i></i>');
   function calc(){var a=+$('acc').value,n=+$('len').value,p=Math.round(Math.pow(a/100,n)*100);
