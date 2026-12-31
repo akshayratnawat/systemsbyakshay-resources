@@ -21,4 +21,4 @@ Open an issue with the page link, the sentence or code that is wrong, and what y
 
 ## Licence of your changes
 
-Changes under `agent-engineering/` are shared under the [Apache License 2.0](agent-engineering/LICENSE). Changes elsewhere are accepted under the same terms as the page you edit, see [LICENSE](LICENSE), and by sending one you allow @systemsbyakshay to publish it.
+Anyone can open a pull request. The material stays all rights reserved, and by opening one you let @systemsbyakshay use your change as described in [LICENSE](LICENSE).

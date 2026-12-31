@@ -99,7 +99,6 @@ Spotted a mistake or have an idea? Open an issue or a pull request. [CONTRIBUTIN
 
 ## Licence
 
-- The course, everything in [`agent-engineering/`](agent-engineering/), is under the [Apache License 2.0](agent-engineering/LICENSE).
-- Everything else is under [CC BY-NC-ND 4.0](LICENSE).
+All rights reserved. You may read, share links, run the code to learn, and fork to open a pull request. Copying, republishing or commercial use needs written permission. See [LICENSE](LICENSE).
 
 The views and opinions here are my own. © 2026 Akshay (@systemsbyakshay)
