@@ -58,59 +58,39 @@
 </div>
 
 <h2><span class="mk">Introduction</span></h2>
-<p>Say you want dinner with three friends on Friday. You ask a chatbot for a table, and it names a few restaurants. Nice. But guess who still has to make the calls? <strong>You.</strong></p>
-<p>Now imagine asking an agent. <strong>It makes the calls</strong> and comes back with: "Basil Lane has a table at 7. Shall I book it?" We'll use this one dinner all the way through.</p>
+<p>You have probably asked a chatbot for help and got a good answer back. Then you still had to go and do the thing yourself.</p>
+<p>An agent closes that gap. It works out the steps, uses tools to carry them out, checks what came back and changes course when it needs to. This lesson covers what an agent is, what it is made of, and when you need one. We use one example throughout: <strong>booking a dinner table for four on Friday at 7</strong>.</p>
 
 <h2><span class="mk">1. What Is an AI Agent?</span></h2>
-<p><mark>An AI agent is software that works towards a goal you give it, and chooses its own steps along the way.</mark></p>
+<p><mark>An AI agent is software where a language model decides what to do, and tools carry it out.</mark></p>
+<p>Depending on the tools you give it, an agent can:</p>
 <ul>
-<li>A language model inside it picks each action.</li>
-<li>It sees the result, then picks the next action.</li>
-<li>It stops when the job is done, it needs you, or it hits a limit.</li>
+<li>Search the web</li>
+<li>Look up records in a database</li>
+<li>Talk to other services through their APIs</li>
+<li>Open, read and save files</li>
+<li>Send emails and messages</li>
+<li>Run code</li>
 </ul>
-<h3>Why a model alone is not enough</h3>
-<p>You might ask: can't the model just tell me? Not this one.</p>
-<ul>
-<li>A model learns from data that ends at a certain date.</li>
-<li>It cannot know if Olive House is full tonight. Without checking, any answer is a guess.</li>
-<li>A tool fetches the real answer.</li>
-</ul>
-<h3>What it can do</h3>
-<p>So what can it actually do? Only what you connect it to. Here are the common ones:</p>
-<div class="table-wrap"><table>
-<tr><th>Action</th><th>At our dinner</th></tr>
-<tr><td>Search online</td><td>Find places open on Friday</td></tr>
-<tr><td>Ask a database</td><td>See where you ate last year</td></tr>
-<tr><td>Call an API (how programs talk to each other)</td><td>Check free tables</td></tr>
-<tr><td>Read or save a file</td><td>Open the guest list</td></tr>
-<tr><td>Send a message</td><td>Email friends the time</td></tr>
-<tr><td>Run code</td><td>Split the bill</td></tr>
-</table></div>
-<p><strong>Rule:</strong> looking things up is usually low risk. Booking, paying or messaging someone needs your yes.</p>
+<p>What sets it apart is that <strong>you give it the goal, not the steps</strong>. You say "get us a table". The agent decides which restaurant to check first, sees that it is full, picks the next one, and keeps going until it has a table or has to ask you.</p>
 <h3>An easy way to picture it</h3>
-<p>Think of two friends you might ask for help.</p>
-<ul>
-<li><strong>Chatbot:</strong> a friend who gives you two restaurant names.</li>
-<li><strong>Agent:</strong> a friend who picks up the phone.</li>
-<li><strong>Limit of the picture:</strong> a friend usually says when unsure. A model can be wrong and sound certain.</li>
-</ul>
+<p>Think of a good personal assistant. Ask for a table and they don't hand you a list of restaurants. They ring around, note who is full, and come back when there is a real decision for you: "Basil Lane at 7. Shall I book it?"</p>
+<p>Your assistant needs know-how, a phone and a habit of following up. In an agent those are the model, the tools and the orchestration layer.</p>
 
 <h2><span class="mk">2. Chatbot vs. Agent</span></h2>
-<p>Olive House says "full". Who hears it, and who acts on it?</p>
 <div class="table-wrap"><table>
 <tr><th></th><th>Chatbot</th><th>Agent</th></tr>
-<tr><td><strong>You give</strong></td><td>A question</td><td>A goal</td></tr>
-<tr><td><strong>You get</strong></td><td>An answer</td><td>A result</td></tr>
-<tr><td><strong>Place is full</strong></td><td>You find out and ask again</td><td>It sees this and tries another</td></tr>
-<tr><td><strong>Does the work</strong></td><td>You</td><td>The agent, within your limits</td></tr>
+<tr><td><strong>Main job</strong></td><td>Answer a question</td><td>Finish a task</td></tr>
+<tr><td><strong>How you use it</strong></td><td>One message at a time</td><td>One goal, many steps</td></tr>
+<tr><td><strong>Tools</strong></td><td>None</td><td>Search, APIs, files and more</td></tr>
+<tr><td><strong>Memory of the task</strong></td><td>The chat so far</td><td>What it tried and what came back</td></tr>
+<tr><td><strong>Who decides next</strong></td><td>You</td><td>The model, within your limits</td></tr>
+<tr><td><strong>When something fails</strong></td><td>You notice and ask again</td><td>It notices and tries another way</td></tr>
 </table></div>
-<p><mark>The test: who picks the next step?</mark></p>
-<ul>
-<li><strong>You:</strong> chatbot.</li>
-<li><strong>Code written in advance:</strong> workflow.</li>
-<li><strong>The model, from the last result:</strong> agent.</li>
-</ul>
-<p>So which one is ChatGPT? It can be both. ChatGPT acts as an agent when it searches, reads, and decides what to search next.</p>
+<p>A simple way to hold it in your head: <mark>a chatbot is a model. An agent is a model with tools and a loop around it.</mark></p>
+<p>Real products blur this. A chat app that searches, reads the results and then searches again is behaving as an agent.</p>
+<h3>A concrete example</h3>
+<p>Ask both for a table. The chatbot can only draw on what it learned in training, so it names places and leaves the calls to you. It cannot know who is full tonight. The agent checks each one, and moves on when the answer is no.</p>
 <div class="fig">
   <div class="fig-title">Find a table for four on Friday</div>
   <p class="fig-note">Press Play and compare. This is a scripted example.</p>
@@ -118,16 +98,73 @@
   <div class="duo"><div><h4>Chatbot</h4><div id="d0"></div></div><div><h4>Agent</h4><div id="d1"></div></div></div>
 </div>
 
-<h2><span class="mk">3. How an Agent Works</span></h2>
-<p>How does the agent get from "full" to a table? It repeats three moves.</p>
-<ol>
-<li><strong>Decide:</strong> the model picks one action.</li>
-<li><strong>Act:</strong> your code runs it.</li>
-<li><strong>Observe:</strong> the result goes back to the model.</li>
-</ol>
-<p>Then round it goes again, until it finishes or needs you. That is the whole trick.</p>
-<p><strong>Name to know: ReAct</strong> (reason + act). The model reasons about what to do, acts, reads the result, and reasons again.</p>
-<p><strong>Guess first:</strong> if Olive House has 8:30 free, where will the agent stop? Then play that evening.</p>
+<h2><span class="mk">3. Core Components of an AI Agent</span></h2>
+<p>Agents come in many shapes, but you will find three parts in almost all of them.</p>
+
+<h3>1. Model (the brain)</h3>
+<p>All the thinking happens here. Its work is to:</p>
+<ul>
+<li>Read your request and work out what you want</li>
+<li>Plan the next step</li>
+<li>Choose a tool and fill in its inputs</li>
+<li>Make sense of what the tool returns</li>
+<li>Write the reply you see</li>
+</ul>
+<p><strong>Which model you pick matters.</strong> Jobs with many steps or tricky judgment calls suit the strongest models, such as Gemini Pro or Claude Opus. Sorting, pulling out details and simple questions run well on lighter ones, such as Gemini Flash, which are cheaper and faster. Our dinner booking is an easy job, so try a light model first and move up only if it fails your tests.</p>
+
+<h3>2. Tools (the hands)</h3>
+<p>These connect the model to the outside world. Take them away and you are back to a chatbot. They fall into three groups:</p>
+<ul>
+<li><strong>Find out:</strong> search for restaurants, check free seats, read your calendar</li>
+<li><strong>Do:</strong> make a booking, email your friends, pay a deposit</li>
+<li><strong>Work out:</strong> split the bill, convert a time zone, run code</li>
+</ul>
+<p>A tool is usually a function with a name, a description and a list of inputs:</p>
+<pre><code>name: check_table
+description: Free seats at one
+             place and time
+inputs: place (text), time (text)</code></pre>
+<p>The model picks tools by reading these. Write a vague description and it will pick the wrong one. <strong>Find out</strong> tools are usually low risk. <strong>Do</strong> tools change things, so ask the person first.</p>
+
+<h3>3. Orchestration layer (the manager)</h3>
+<p>You write this part in code. It passes messages between the model and the tools, and looks after:</p>
+<ul>
+<li><strong>The loop:</strong> decide, act, observe, repeat</li>
+<li><strong>State:</strong> what has been tried, and what the model needs to see next</li>
+<li><strong>Errors:</strong> what to do when the booking site does not respond</li>
+<li><strong>Stopping:</strong> when to finish, and the most steps allowed</li>
+<li><strong>Guardrails:</strong> rules it cannot break, such as "never pay without a yes"</li>
+</ul>
+<p>At its simplest, the loop looks like this:</p>
+<pre><code>1. Take the goal
+2. Send it to the model,
+   with the list of tools
+3. The model asks for either:
+   an answer   -&gt; show it, stop
+   a tool call -&gt; run it, save
+                  the result,
+                  go back to 2</code></pre>
+<p>You will often hear this called a <strong>ReAct loop</strong>, short for reasoning plus acting.</p>
+
+<h3>How the three parts fit</h3>
+<pre><code>       "Table for four"
+              |
+              v
++---- Orchestration layer ----+
+|                             |
+|      Model  (brain)         |
+|       |             ^       |
+|  tool |             | tool  |
+|  call v             | result|
+|      Tools  (hands)         |
+|                             |
++-----------------------------+
+              |
+              v
+       Answer for you</code></pre>
+
+<h2><span class="mk">4. How the Agent Loop Runs</span></h2>
+<p>Here is that loop on our dinner. Play the first evening, then guess how the second will end before you play it.</p>
 <div class="fig">
   <div class="fig-title">Watch the loop run</div>
   <p class="fig-note">Pick an evening, then play it or step through. These runs are scripted.</p>
@@ -145,41 +182,8 @@
   <ol id="log" aria-live="polite"></ol>
 </div>
 
-<h2><span class="mk">4. Core Components of an Agent</span></h2>
-<p>The loop needs four parts. Under each is what the friend with the phone had.</p>
-<div class="table-wrap"><table>
-<tr><th>Part</th><th>Job</th><th>If it is missing</th></tr>
-<tr><td><strong>Model</strong><br>Local knowledge</td><td>Picks the next action</td><td>Nothing gets decided</td></tr>
-<tr><td><strong>Tools</strong><br>A phone</td><td>Carry out actions</td><td>Advice only</td></tr>
-<tr><td><strong>Memory</strong><br>A note of who said no</td><td>Keeps what was tried</td><td>Calls the same full place again</td></tr>
-<tr><td><strong>Your code</strong><br>Your rule: ask before booking</td><td>Runs the loop, holds the limits</td><td>A confused run keeps going</td></tr>
-</table></div>
-<h3>What a tool looks like</h3>
-<p>You describe each tool to the model:</p>
-<div class="table-wrap"><table>
-<tr><th>Field</th><th>Our tool</th></tr>
-<tr><td><strong>Name</strong></td><td><code>check_table</code></td></tr>
-<tr><td><strong>Description</strong></td><td>"Free seats at a restaurant at a given time"</td></tr>
-<tr><td><strong>Inputs</strong></td><td><code>place</code> (text), <code>time</code> (text)</td></tr>
-</table></div>
-<ul>
-<li>The model reads this to decide when to use the tool and what to send.</li>
-<li>Your code does the actual check. A vague description leads to wrong calls.</li>
-</ul>
-
-<h2><span class="mk">5. Choosing a Model</span></h2>
-<p>The model makes every decision in the loop, so which one should you use?</p>
-<div class="table-wrap"><table>
-<tr><th>Ask</th><th>Why it matters</th></tr>
-<tr><td><strong>Can it call tools?</strong></td><td>Without this it cannot drive the loop</td></tr>
-<tr><td><strong>How hard are the decisions?</strong></td><td>Harder ones usually need a larger model</td></tr>
-<tr><td><strong>How fast must it be?</strong></td><td>Every step waits for the model</td></tr>
-<tr><td><strong>What does a full run cost?</strong></td><td>You pay at each step, not once</td></tr>
-</table></div>
-<p><mark>Start with a strong model, then try a cheaper one on the same test requests.</mark> Keep the cheaper one if it still passes.</p>
-
-<h2><span class="mk">6. From Simple to Advanced</span></h2>
-<p>Do you need the fanciest version? Usually not. <mark>Use the lowest step that does the job.</mark> Each step up usually costs more and is harder to debug.</p>
+<h2><span class="mk">5. From Simple to Advanced Agents</span></h2>
+<p>"Agent" covers a wide range, from a model that only talks to several agents that learn over time. Each step up gives you more ability, and usually more cost and more to debug.</p>
 <div class="fig">
   <div class="fig-title">The same dinner, six ways</div>
   <p class="fig-note">Tap a step. Blue shows what the system has at that step.</p>
@@ -187,15 +191,10 @@
   <div class="has" id="has"></div>
   <p id="stairout" aria-live="polite" style="margin:0;min-height:130px"></p>
 </div>
+<p><mark>Begin with the simplest step that does the job.</mark> Move up when you can point to a task it fails at.</p>
 
-<h2><span class="mk">7. A Small Agent in Python</span></h2>
-<p>Enough talk, let's build it. Here are the four parts, working on our dinner.</p>
-<ul>
-<li><code>decide</code>: stands in for the model</li>
-<li><code>check_table</code>: tool</li>
-<li><code>history</code>: memory</li>
-<li><code>run</code>: your loop</li>
-</ul>
+<h2><span class="mk">6. A Small Agent in Python</span></h2>
+<p>The three parts are all here. <code>decide</code> stands in for the model, <code>check_table</code> is the tool, and <code>run</code> is the orchestration layer, with <code>history</code> as its state.</p>
 <pre><code><span class="va">SEATS</span> = {(<span class="st">&quot;Olive House&quot;</span>, <span class="st">&quot;7:00&quot;</span>): <span class="nu">0</span>,
          (<span class="st">&quot;Olive House&quot;</span>, <span class="st">&quot;8:30&quot;</span>): <span class="nu">0</span>,
          (<span class="st">&quot;Basil Lane&quot;</span>, <span class="st">&quot;7:00&quot;</span>): <span class="nu">4</span>}
@@ -225,18 +224,23 @@
     <span class="kw">return</span> <span class="st">&quot;I ran out of steps. Over to you.&quot;</span>
 
 <span class="fn">print</span>(<span class="fn">run</span>({<span class="st">&quot;people&quot;</span>: <span class="nu">4</span>, <span class="st">&quot;day&quot;</span>: <span class="st">&quot;Friday&quot;</span>}))</code></pre>
-<p>Output: <code>Shall I book Basil Lane at 7:00?</code></p>
-<p>Change one thing at a time. Guess the output before you run it:</p>
-<div class="table-wrap"><table>
-<tr><th>Change</th><th>Output</th></tr>
-<tr><td>Basil Lane seats: <code>4</code> to <code>2</code></td><td><code>Nothing is free. Shall we try Saturday?</code></td></tr>
-<tr><td><code>max_steps</code>: <code>5</code> to <code>2</code></td><td><code>I ran out of steps. Over to you.</code></td></tr>
-</table></div>
-<p>Why cap the steps? Without a cap, a confused agent can keep spending.</p>
-<div class="tip-box"><strong>Note:</strong> as written, this is a workflow, because code picks the next step. Replace <code>decide</code> with a model call and it becomes an agent.</div>
+<p>It prints <code>Shall I book Basil Lane at 7:00?</code> Change the Basil Lane seats from <code>4</code> to <code>2</code> and it prints <code>Nothing is free. Shall we try Saturday?</code></p>
+<div class="tip-box"><strong>Note:</strong> as written this is still a workflow, because ordinary code picks each step. Swap <code>decide</code> for a model call and it becomes an agent.</div>
 
-<h2><span class="mk">8. When to Use an Agent, and When Not To</span></h2>
-<p>Before you build one, be honest: do you really need it?</p>
+<h2><span class="mk">7. When to Use an Agent, and When a Prompt Is Enough</span></h2>
+<p>An agent can do more than a single prompt (one message to a model, one reply). It also costs more, takes longer and can fail in more places.</p>
+<h3>A single prompt is enough when</h3>
+<ul>
+<li>The job takes one step, such as writing the invite</li>
+<li>The model needs no fresh facts and has nothing to do in the world</li>
+<li>Speed matters more than anything else</li>
+</ul>
+<h3>Use an agent when</h3>
+<ul>
+<li>The next move depends on the last result</li>
+<li>It needs live information, such as tonight's free tables</li>
+<li>It has to take real actions</li>
+</ul>
 <h3>Do I need an agent?</h3>
 <div class="flow">
   <div class="q">Does it need fresh facts or an action?</div><div class="no"><b>No:</b> one question and reply is enough</div>
@@ -247,15 +251,8 @@
   <div class="yes">Yes &darr;</div>
   <div class="q go">Use an agent</div>
 </div>
-<div class="table-wrap"><table>
-<tr><th>Use one when</th><th>Skip it when</th></tr>
-<tr><td>The next step depends on the last result</td><td>You can write every step in advance</td></tr>
-<tr><td>The job needs lookups or actions</td><td>One reply is enough</td></tr>
-<tr><td>Mistakes can be caught or undone</td><td>Mistakes are costly and unchecked</td></tr>
-</table></div>
-<h3>Errors add up</h3>
-<p>95% sounds great, right? Watch what happens over a longer run.</p>
-<p>At 95% per step, 3 steps all go right about 86 times in 100. Guess the number for 10 steps, then move the second slider. This simple sum assumes no mistake gets fixed.</p>
+<h3>Cost and reliability</h3>
+<p>Every turn of the loop is another call to the model, so you wait longer and pay more. Errors also stack up. At 95% per step, a 3-step run goes fully right about 86 times in 100. At 10 steps it is about 60. This assumes no mistake gets caught and fixed.</p>
 <div class="fig">
   <div class="fig-title">How many runs get every step right?</div>
   <label for="acc">Each step is right <b id="accv"></b> of the time</label><input type="range" id="acc" min="80" max="99" value="95">
@@ -263,29 +260,41 @@
   <div class="grid" id="grid" aria-hidden="true"></div>
   <p id="out" aria-live="polite" style="margin:0"></p>
 </div>
-<p>Ten steps drop to about 60. So keep runs short, and check before anything hard to undo.</p>
 
-<h2><span class="mk">9. Real-World Examples</span></h2>
-<p>Forget dinner for a minute. Would you use an agent for these?</p>
-<div class="table-wrap"><table>
-<tr><th>Job</th><th>What changes the next step</th><th>Use</th></tr>
-<tr><td><strong>School:</strong> find a cover teacher</td><td>Someone says no, so ask the next person</td><td>Agent</td></tr>
-<tr><td><strong>Software:</strong> a test fails only sometimes</td><td>All failures are just after midnight UTC, so check the date code</td><td>Agent</td></tr>
-<tr><td><strong>Home:</strong> the same order every Sunday</td><td>Nothing</td><td>Saved basket</td></tr>
-</table></div>
-
-<h2><span class="mk">10. Explain It Like I'm New</span></h2>
-<p>Maya needs a cake with no nuts. Her brother says, "Try Mill Road." Her aunt goes there, finds it shut, tries two more bakeries, and calls: "Found one. Shall I pay?"</p>
-<p>See the difference? Her brother is the chatbot. Her aunt is the agent.</p>
-
-<h2><span class="mk">11. Where Google Cloud Fits In</span></h2>
+<h2><span class="mk">8. Real-World Examples</span></h2>
+<h3>Finding a cover teacher</h3>
 <ul>
-<li><strong>Gemini:</strong> the model.</li>
-<li><strong><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit</a>:</strong> the loop, ready made.</li>
-<li><strong><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a></strong> (formerly Vertex AI): where it runs.</li>
+<li><strong>Goal:</strong> fill a class when a teacher is off sick</li>
+<li><strong>Steps:</strong> check who is free, message the best fit, ask the next person if they say no, send the new timetable to the office</li>
+<li><strong>Level:</strong> finishes the job</li>
+</ul>
+<h3>Fixing a test that fails only sometimes</h3>
+<ul>
+<li><strong>Goal:</strong> find out why it fails</li>
+<li><strong>Steps:</strong> run it 20 times, notice all three failures happened just after midnight UTC, read the date code, find two time zones mixed up, propose a fix for review</li>
+<li><strong>Level:</strong> plans ahead</li>
+</ul>
+<h3>The weekly shopping order</h3>
+<ul>
+<li><strong>Goal:</strong> the same ten items every Sunday</li>
+<li><strong>Steps:</strong> identical each time</li>
+<li><strong>Level:</strong> no agent needed. A saved basket does it.</li>
 </ul>
 
-<h2><span class="mk">12. Summary Table</span></h2>
+<h2><span class="mk">9. Explain It Like I'm New</span></h2>
+<p>A chatbot is like asking your brother where to buy a cake with no nuts. He says "Try Mill Road" from the sofa.</p>
+<p>An agent is like asking your aunt. She goes there, finds it shut, tries two more bakeries, and rings you: "Found one. Shall I pay?"</p>
+<p>Both may know the same bakeries. The difference is that your aunt can go and check.</p>
+
+<h2><span class="mk">10. Where Google Cloud Fits In</span></h2>
+<ul>
+<li><strong>Gemini</strong> is the model, the brain.</li>
+<li><strong><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit (ADK)</a></strong> is an open-source kit for writing agents in code, so you don't build the loop by hand.</li>
+<li><strong><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a></strong> (formerly Vertex AI) hosts and runs the agent for you.</li>
+</ul>
+<p>We use all three later in the course.</p>
+
+<h2><span class="mk">11. Summary Table</span></h2>
 <div class="table-wrap"><table>
 <tr><th></th><th>Chatbot</th><th>Workflow</th><th>Agent</th></tr>
 <tr><td><strong>Next step</strong></td><td>You</td><td>Code</td><td>Model</td></tr>
@@ -293,17 +302,17 @@
 <tr><td><strong>Good for</strong></td><td>Dinner ideas</td><td>Same table every Friday</td><td>A table on a busy night</td></tr>
 </table></div>
 
-<h2><span class="mk">13. Key Takeaways</span></h2>
+<h2><span class="mk">12. Key Takeaways</span></h2>
 <ul>
-<li>Agent = goal + loop: decide, act, observe.</li>
-<li>Four parts: model, tools, memory, your code.</li>
-<li>Ask who picks the next step.</li>
-<li>Start simple.</li>
-<li>Put limits in code, not only in the prompt.</li>
+<li>An agent has three parts. The model thinks, tools act, and the orchestration layer runs the loop.</li>
+<li>Chatbot: a model. Agent: a model, tools and a loop.</li>
+<li>Use a single prompt when it does the job.</li>
+<li>Begin simple, and add only what a failed task calls for.</li>
+<li>Put your limits in code, not only in the prompt.</li>
 </ul>
 
 <h2><span class="mk">What Is Next?</span></h2>
-<p>If six people were coming, should the agent split the group, try Saturday or look elsewhere? Lesson 2: how the model decides, and why it sometimes chooses badly.</p>
+<p>Lesson 2 goes inside the model: how it decides what to do, why it sometimes decides badly, and how to choose one.</p>
 
 <hr class="section-divider">
 <h2><span class="mk">Sources</span></h2>
