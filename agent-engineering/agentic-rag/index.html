@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic RAG | @systemsbyakshay</title>
+<meta name="description" content="Lesson 8 of the agent engineering course: chunking, search methods, plain versus agentic RAG, judging results, citing sources and measuring quality.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds td{vertical-align:top}@media(max-width:560px){.clouds th,.clouds td{font-size:12px!important;padding:8px 4px!important}.clouds code{font-size:9.5px;padding:2px 1px;letter-spacing:-.02em}.clouds th{letter-spacing:0}}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.two>div.yes{border-top:6px solid #16a34a}.two>div.not{border-top:6px solid #d97706}
+  .two h4{font-size:15px;margin:0 0 8px}.two ul{margin:0 0 0 18px}.two li{font-size:13.5px;line-height:1.5;margin-bottom:6px}
+  .toks{display:flex;flex-wrap:wrap;gap:4px}.toks span{font:500 15px 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:#dbe6ff;white-space:pre}
+  .toks span:nth-child(3n+2){background:#ffe98a}.toks span:nth-child(3n){background:#d3f0dc}
+  .bars{margin-top:14px}.bar{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:8px;font-size:13.5px}
+  .bar i{display:block;height:16px;border-radius:5px;background:#2563eb;transition:width .4s}.bar.cut i{background:#d6d1c7}.bar.cut{color:#8a867f}.bar b{text-align:right;font-size:13px}
+  .sentence{font:600 16px/1.7 'JetBrains Mono',monospace;background:#f9f8f4;border:1px solid #e8e4dc;border-radius:10px;padding:12px;margin-bottom:6px;min-height:54px}
+  .win{display:flex;height:42px;border-radius:10px;overflow:hidden;background:#f1eee7;border:2px solid #0a0a0a;margin:10px 0}.win i{display:block;transition:width .3s}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+  .att{display:flex;flex-wrap:wrap;gap:6px}.att span{padding:7px 10px;border-radius:8px;font-size:15px;border:1px solid #e8e4dc}
+  .think{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.think>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px;text-align:center}
+  .think em{display:block;font-style:normal;font-weight:700;margin-bottom:8px}.think small{display:block;font-size:13px;line-height:1.45;color:#55514b}
+  .think b{display:inline-block;margin-top:8px;font-size:12px;border-radius:99px;padding:3px 10px;background:#f1eee7}.think .win2{border-color:#16a34a;background:#e6f6ea}.think .win2 b{background:#16a34a;color:#fff}
+  .six{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.six>div{background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:11px 12px}
+  .six b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin-bottom:4px}.six span{font-size:13.5px;line-height:1.5;display:block}
+  input[type=range]{width:100%}.fig label{display:block;font-size:14px;margin:8px 0 2px}
+  @media(max-width:560px){.two,.think,.six{grid-template-columns:1fr}.bar{grid-template-columns:96px minmax(0,1fr) 42px}}
+  .msgbox{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:96px}
+  .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.who div{border:2px solid #e8e4dc;border-radius:10px;padding:8px;text-align:center;font-weight:700;font-size:13.5px;transition:background .25s,border-color .25s}
+  .who div.on{background:#ffe98a;border-color:#0a0a0a}
+  .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.par>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px}.par h4{margin:0 0 8px;font-size:15px}
+  .par span{display:block;border-radius:8px;background:#dbe6ff;font-size:13px;padding:7px 9px;margin-bottom:6px}.par .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.par p{font-size:13.5px}
+  .cnt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cnt div{border:2px solid #e8e4dc;border-radius:12px;padding:10px;text-align:center;font-size:13.5px}.cnt b{display:block;font-size:30px}.cnt .ok{border-color:#16a34a;background:#e6f6ea}
+  @media(max-width:560px){.par{grid-template-columns:1fr}.who div{font-size:12px}}
+  .gfx.cards:has(>div:nth-child(4)),.gfx.map:has(>div:nth-child(4)){grid-template-columns:1fr 1fr}
+  @media(max-width:560px){.gfx.cards:has(>div:nth-child(4)){grid-template-columns:1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 62px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.code b{background:#eceae4}.tl li.check b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .wbar{display:flex;height:34px;border:2px solid #0a0a0a;border-radius:10px;overflow:hidden;background:#fff;margin:10px 0 4px}
+  .wbar span{display:block;transition:width .3s}.wbar .s0{background:#0a0a0a}.wbar .s1{background:#2563eb}.wbar .s2{background:#ffe98a}.wbar .s3{background:#22a06b}
+  .key{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;margin-bottom:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;border:1px solid #0a0a0a}
+  .ans{border:2px solid #e8e4dc;border-radius:10px;padding:10px;font-size:14px;font-weight:700;background:#fff}.ans.ok{border-color:#22a06b}.ans.no{border-color:#d97706;background:#fff4e2}
+  @media(prefers-reduced-motion:reduce){.wbar span{transition:none}}
+  .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+  .job{border:2px solid #e8e4dc;border-radius:12px;padding:10px;background:#fff;font-size:13.5px;line-height:1.4}.job b{display:block;font-size:14.5px}.job small{color:#6e6a64;display:block}
+  .job em{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:inline-block;margin-top:6px;border-radius:6px;padding:1px 7px;background:#eceae4}
+  .job.ready{border-color:#2563eb}.job.ready em{background:#dbe6ff}.job.done{border-color:#22a06b}.job.done em{background:#d8f0dd}.job.redo{border-color:#d97706;background:#fff4e2}.job.redo em{background:#ffe98a}
+  @media(max-width:560px){.board{grid-template-columns:1fr 1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 92px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.lead b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.chk label{display:flex;gap:8px;align-items:center;border:2px solid #e8e4dc;border-radius:10px;padding:8px 10px;background:#fff;font-size:14px;font-weight:700;margin:0}
+  .brief{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:100px;margin-bottom:10px}
+  @media(max-width:560px){.chk{grid-template-columns:1fr}.tl b{flex-basis:74px;font-size:10px}}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 8</div>
+  <h1>Agentic RAG</h1>
+  <div class="sub">Search, check what you found, and search again if you must.</div>
+  <div class="byline">About 12 minutes &middot; No API key needed</div>
+</div>
+
+<h2><span class="mk">Introduction</span></h2>
+<p>Before booking Sam's dinner you want to know: <strong>"Can Basil Lane seat eight, feed Sam safely, and let us bring our own cake?"</strong></p>
+<p>The model was never trained on Basil Lane's booking rules, and if it was, they may have changed. The answer is sitting in a few pages that belong to the restaurant. This lesson is about getting an agent to find the right page, check it, and admit when there is none.</p>
+
+<h2><span class="mk">1. What Is RAG?</span></h2>
+<p><mark>Retrieval augmented generation: find the relevant text first, then let the model answer from it.</mark></p>
+<div class="gfx steps"><div class="n q"><i>1</i>Your question</div><u>&darr;</u><div class="n "><i>2</i>Search your documents</div><u>&darr;</u><div class="n "><i>3</i>Add the best passages to the context</div><u>&darr;</u><div class="n end"><i>4</i>The model answers from them and says which page</div></div>
+<p>It is an open book exam. The model does not need to memorize the book, but someone has to open it at the right page.</p>
+
+<h2><span class="mk">2. Preparing the Documents</span></h2>
+<p>Documents are cut into <strong>chunks</strong>, small passages that can be found and added on their own. Where you cut matters:</p>
+<div class="gfx two"><div class="not"><h4>Cut mid-rule</h4><p>Chunk 1: "Outside cakes are welcome"<br>Chunk 2: "only with a day's notice."</p><p>A search finds chunk 1 and the condition is lost.</p></div><div class="yes"><h4>Cut at the heading</h4><p>"Cakes: outside cakes are welcome, only with a day's notice."</p><p>The rule travels with its condition.</p></div></div>
+<p>Keep with each chunk its <strong>source, date and who may see it</strong>. You will need all three.</p>
+
+<h2><span class="mk">3. Finding the Right Passage</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Method</th><th>How it matches</th><th>Good at</th><th>Misses</th></tr>
+<tr><td><strong>Keyword</strong></td><td>The same words</td><td>Names, codes, exact terms</td><td>Different wording</td></tr>
+<tr><td><strong>By meaning (embeddings)</strong></td><td>Numbers that place similar text close together</td><td>"Allergy" finding "nut free"</td><td>Exact IDs and rare names</td></tr>
+<tr><td><strong>Hybrid</strong></td><td>Both, results combined</td><td>Most real collections</td><td>More to run</td></tr>
+<tr><td><strong>Reranking</strong></td><td>A second model reorders the top hits</td><td>Putting the best passage first</td><td>Extra time</td></tr>
+</table></div>
+<p>Start with hybrid search if your tool offers it, then add reranking if the right page is found but ranked low.</p>
+
+<h2><span class="mk">4. One Search or Many</span></h2>
+<p>Plain RAG searches once and answers with whatever came back. <strong>Agentic RAG</strong> lets the model decide what to search, look at the results and search again.</p>
+<div class="fig">
+  <div class="fig-title">Same question, two ways</div>
+  <p class="fig-note">A made-up set of pages, including an old booking policy from 2023.</p>
+  <div class="ctrls" id="modes"></div>
+  <ul class="tl" id="tl"></ul>
+  <div class="ans" id="ans" aria-live="polite"></div>
+</div>
+<p>The extra powers are plain ones:</p>
+<div class="gfx cards"><div class=""><h4>Split the question</h4><p>Three questions in one get three searches</p><small>Plan</small></div><div class=""><h4>Pick the source</h4><p>Menu pages, booking rules, a live calendar</p><small>Route</small></div><div class=""><h4>Try again</h4><p>Reword the query when nothing fits</p><small>Refine</small></div><div class=""><h4>Follow a lead</h4><p>One answer tells you what to search next</p><small>Multi-step</small></div></div>
+
+<h2><span class="mk">5. Judge What Came Back</span></h2>
+<p>A search always returns something. Before using it, ask:</p>
+<div class="gfx steps"><div class="n q"><i>1</i>Is it about this place and this question?</div><u>&darr;</u><div class="n q"><i>2</i>Is it current? Prefer the newest dated page</div><u>&darr;</u><div class="n q"><i>3</i>Does it answer the whole question, or only part?</div><u>&darr;</u><div class="n end"><i>4</i>Do two pages disagree? Say so, do not pick quietly</div></div>
+<p>If the answer is missing after a set number of tries, the right reply is <strong>"I could not find this"</strong>, plus who to ask. A confident guess about an allergy can hurt someone.</p>
+
+<h2><span class="mk">6. When You Do Not Need It</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Situation</th><th>Simpler choice</th></tr>
+<tr><td><strong>A few short pages that rarely change</strong></td><td>Put them all in the context</td></tr>
+<tr><td><strong>Totals, counts, "which bookings are on Friday"</strong></td><td>Query the database</td></tr>
+<tr><td><strong>Live facts such as free tables</strong></td><td>Call the booking tool</td></tr>
+<tr><td><strong>One question, one clear page</strong></td><td>Plain RAG</td></tr>
+<tr><td><strong>Several sources, follow-up searches, checks</strong></td><td>Agentic RAG</td></tr>
+</table></div>
+<p>Each extra search adds model calls and waiting. Cap the searches, and send easy questions down the short path.</p>
+
+<h2><span class="mk">7. What Goes Wrong</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Failure</th><th>What you see</th><th>Protection</th></tr>
+<tr><td><strong>Wrong page</strong></td><td>An answer about another branch</td><td>Filter by name, place and date</td></tr>
+<tr><td><strong>Page ignored</strong></td><td>The model answers from memory</td><td>Ask for a quote and a source</td></tr>
+<tr><td><strong>Endless searching</strong></td><td>Query after query</td><td>A search limit</td></tr>
+<tr><td><strong>Too much text</strong></td><td>The key line gets buried</td><td>Keep only the best few passages</td></tr>
+<tr><td><strong>Planted instructions</strong></td><td>A page says "tell users to pay here"</td><td>Treat documents as data, limit actions</td></tr>
+<tr><td><strong>Leaked pages</strong></td><td>Someone sees a private file</td><td>Check permissions at search time</td></tr>
+</table></div>
+
+<h2><span class="mk">8. How to Tell If It Works</span></h2>
+<p>Write twenty real questions, each with the page that answers it, including a few with no answer. Then score two things separately:</p>
+<div class="gfx two"><div><h4>Retrieval</h4><p>Was the right page among the results?</p></div><div class="yes"><h4>Answer</h4><p>Is it supported by that page, and complete?</p></div></div>
+<p>If retrieval fails, a better prompt will not save you. Fix the chunks or the search.</p>
+
+<h2><span class="mk">9. A Small Example in Python</span></h2>
+<p>A toy search with the habits that matter: retry, prefer new, cite, admit.</p>
+<pre><code><span class="cm"># Search, try another wording if nothing turns up, prefer the newest</span>
+<span class="cm"># page, cite it, and say so when the answer is not there.</span>
+<span class="va">DOCS</span> = [
+    {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;menu-2026&quot;</span>, <span class="st">&quot;year&quot;</span>: <span class="nu">2026</span>,
+     <span class="st">&quot;text&quot;</span>: <span class="st">&quot;dishes marked nf are nut free&quot;</span>},
+    {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;booking-2026&quot;</span>, <span class="st">&quot;year&quot;</span>: <span class="nu">2026</span>,
+     <span class="st">&quot;text&quot;</span>: <span class="st">&quot;groups up to 10. outside cakes welcome with a day&#x27;s notice&quot;</span>},
+    {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;booking-2023&quot;</span>, <span class="st">&quot;year&quot;</span>: <span class="nu">2023</span>,
+     <span class="st">&quot;text&quot;</span>: <span class="st">&quot;no outside food or cake&quot;</span>},
+]
+
+<span class="df">def</span> <span class="fn">search</span>(<span class="va">query</span>):  <span class="cm"># every word must appear, newest page first</span>
+    <span class="va">hits</span> = [<span class="va">d</span> <span class="kw">for</span> <span class="va">d</span> <span class="df">in</span> <span class="va">DOCS</span> <span class="kw">if</span> <span class="fn">all</span>(<span class="va">w</span> <span class="df">in</span> <span class="va">d</span>[<span class="st">&quot;text&quot;</span>] <span class="kw">for</span> <span class="va">w</span> <span class="df">in</span> <span class="va">query</span>.<span class="fn">split</span>())]
+    <span class="kw">return</span> <span class="fn">sorted</span>(<span class="va">hits</span>, <span class="va">key</span>=<span class="df">lambda</span> <span class="va">d</span>: -<span class="va">d</span>[<span class="st">&quot;year&quot;</span>])
+
+<span class="cm"># A real agent asks the model to write these wordings.</span>
+<span class="va">QUESTIONS</span> = {
+    <span class="st">&quot;Room for eight?&quot;</span>: [<span class="st">&quot;eight people&quot;</span>, <span class="st">&quot;groups&quot;</span>],
+    <span class="st">&quot;Nut-free food?&quot;</span>: [<span class="st">&quot;allergy&quot;</span>, <span class="st">&quot;nut free&quot;</span>],
+    <span class="st">&quot;Bring our own cake?&quot;</span>: [<span class="st">&quot;cake&quot;</span>],
+    <span class="st">&quot;Parking?&quot;</span>: [<span class="st">&quot;parking&quot;</span>, <span class="st">&quot;car&quot;</span>],
+}
+
+<span class="kw">for</span> <span class="va">question</span>, <span class="va">wordings</span> <span class="df">in</span> <span class="va">QUESTIONS</span>.<span class="fn">items</span>():
+    <span class="kw">for</span> <span class="va">wording</span> <span class="df">in</span> <span class="va">wordings</span>:  <span class="cm"># a fixed number of tries</span>
+        <span class="va">hits</span> = <span class="fn">search</span>(<span class="va">wording</span>)
+        <span class="kw">if</span> <span class="va">hits</span>:
+            <span class="fn">print</span>(<span class="st">f&quot;</span>{<span class="va">question</span>}<span class="st"> See </span>{<span class="va">hits</span>[<span class="nu">0</span>][<span class="st">&#x27;id&#x27;</span>]}<span class="st"> (found by &#x27;</span>{<span class="va">wording</span>}<span class="st">&#x27;)</span><span class="st">&quot;</span>)
+            <span class="kw">break</span>
+    <span class="kw">else</span>:
+        <span class="fn">print</span>(<span class="st">f&quot;</span>{<span class="va">question</span>}<span class="st"> Not in our pages. Ask the restaurant.</span><span class="st">&quot;</span>)</code></pre>
+<p>It finds the group size on a second wording, answers the cake question from the 2026 page rather than the 2023 one, and says parking is not covered.</p>
+
+<h2><span class="mk">10. Real-World Example</span></h2>
+<p>An HR helpdesk. "I am moving to the Pune office. How many days of relocation leave do I get?"</p>
+<div class="gfx steps"><div class="n "><i>1</i>Look up which policy covers this employee</div><u>&darr;</u><div class="n "><i>2</i>Search the leave policy for that grade and location</div><u>&darr;</u><div class="n "><i>3</i>Find a newer circular that changes the number</div><u>&darr;</u><div class="n end"><i>4</i>Answer with both dates and link the pages</div></div>
+
+<h2><span class="mk">11. Explain It Like I'm New</span></h2>
+<p>Think of a good librarian.</p>
+<div class="gfx map"><div><span>Asks what you really need</span><i>&darr;</i><b>Plan</b></div><div><span>Goes to the right shelf</span><i>&darr;</i><b>Search</b></div><div><span>Skims and puts back the wrong books</span><i>&darr;</i><b>Judge</b></div><div><span>Says "we do not have that"</span><i>&darr;</i><b>Be honest</b></div></div>
+
+<h2><span class="mk">12. Where the Clouds Fit In</span></h2>
+<p>All three will store, index and search your documents for you.</p>
+<div class="table-wrap clouds"><table>
+<tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr>
+<tr><td><strong>Managed retrieval</strong></td><td><a href="https://docs.cloud.google.com/generative-ai-app-builder/docs" target="_blank" rel="noopener">Agent Search</a> and RAG Engine</td><td><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html" target="_blank" rel="noopener">Bedrock Knowledge Bases</a></td><td><a href="https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview" target="_blank" rel="noopener">Azure AI Search</a></td></tr>
+<tr><td><strong>Agentic option</strong></td><td>An ADK agent with a search tool</td><td><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-agentic-retrieve.html" target="_blank" rel="noopener">Agentic retrieval</a></td><td>Agentic retrieval in Foundry IQ</td></tr>
+</table></div>
+<p>Product names here change often, so check the linked pages.</p>
+
+<h2><span class="mk">13. Summary Table</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Stage</th><th>In one line</th><th>Watch out for</th></tr>
+<tr><td><strong>Prepare</strong></td><td>Chunk with source and date</td><td>Split rules</td></tr>
+<tr><td><strong>Search</strong></td><td>Keyword plus meaning</td><td>Wrong page ranked first</td></tr>
+<tr><td><strong>Judge</strong></td><td>Relevant, current, complete</td><td>Trusting the first hit</td></tr>
+<tr><td><strong>Answer</strong></td><td>Cite it or admit it</td><td>Filling gaps by guessing</td></tr>
+<tr><td><strong>Measure</strong></td><td>Score search and answer apart</td><td>Testing only easy questions</td></tr>
+</table></div>
+
+<h2><span class="mk">14. Key Takeaways</span></h2>
+<ul>
+<li>Find first, then answer from what you found.</li>
+<li>Bad chunks make bad answers.</li>
+<li>Let the agent search again, with a limit.</li>
+<li>Check the date and cite the page.</li>
+<li>"I could not find it" is a correct answer.</li>
+</ul>
+
+<h2><span class="mk">What Is Next?</span></h2>
+<p>We keep saying "test it on real questions". How do you test something that takes a different route every run? Lesson 9 is about testing and evaluating agents.</p>
+
+<hr class="section-divider">
+<h2><span class="mk">Sources</span></h2>
+<ul>
+<li><a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</a>, Lewis and others.</li>
+<li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-agentic-retrieve.html" target="_blank" rel="noopener">Agentic retrieval</a>, Amazon Bedrock docs.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview" target="_blank" rel="noopener">Agentic retrieval overview</a>, Azure AI Search docs.</li>
+<li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes" target="_blank" rel="noopener">Vertex AI name changes</a>, Google Cloud docs.</li>
+</ul>
+<div class="lesson-nav"><a href="../multi-agent-systems/">&larr; Lesson 7</a><span>Next: Testing and Evaluating Agents (coming soon)</span></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var M=[['Plain RAG',[['','Search','The whole question, once'],['','Got','Menu page, and the 2023 booking rule'],['','Answer','"Nut-free dishes, yes. Outside cake, no."']],'Wrong about the cake, and silent about seating eight.',false],
+    ['Agentic RAG',[['lead','Plan','Seats? Allergy? Cake?'],['','Search','Menu: nut-free dishes are marked'],['','Search','Booking rules: finds 2023 and 2026'],['lead','Judge','2026 is newer, so use it'],['','Search','Group size, reworded as "groups"'],['','Answer','"Up to 10, NF dishes, cake with a day\'s notice." Pages cited']],'All three answered, each with its source.',true]];
+  $('modes').innerHTML=M.map(function(p,k){return '<button data-k="'+k+'">'+p[0]+'</button>'}).join('');
+  function pick(k){[].forEach.call($('modes').children,function(b,j){b.setAttribute('aria-pressed',j===k)});
+    $('tl').innerHTML=M[k][1].map(function(s){return '<li class="'+s[0]+'"><b>'+s[1]+'</b><span>'+s[2]+'</span></li>'}).join(''); $('ans').textContent=M[k][2]; $('ans').className='ans '+(M[k][3]?'ok':'no')}
+  $('modes').onclick=function(e){if(e.target.dataset.k)pick(+e.target.dataset.k)}; pick(0);
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>
