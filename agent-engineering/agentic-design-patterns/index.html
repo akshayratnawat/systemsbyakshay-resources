@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Choosing How an Agent Works | @systemsbyakshay</title>
+<title>Agentic Design Patterns | @systemsbyakshay</title>
 <meta name="description" content="Lesson 4 of the agent engineering course: fixed paths, step by step loops, planning first and checking results, and how to choose between them.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -128,7 +128,7 @@
 
 <div class="header">
   <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 4</div>
-  <h1>Choosing How an Agent Works</h1>
+  <h1>Agentic Design Patterns</h1>
   <div class="sub">Who picks the next step, and when.</div>
   <div class="byline">About 10 minutes &middot; No API key needed</div>
 </div>
@@ -138,7 +138,7 @@
 <p>Now the steps depend on each other. A late table changes which film works, and an expensive dinner leaves less for tickets. So it matters <em>how</em> the agent goes about it, and that is what this lesson covers.</p>
 
 <h2><span class="mk">1. Who Decides the Next Step, and When?</span></h2>
-<p><mark>A work pattern is the order in which an agent thinks, acts and checks.</mark></p>
+<p><mark>A design pattern is the order in which an agent thinks, acts and checks.</mark></p>
 <p>Four patterns cover most needs. The difference between them is who picks the next step, and at what moment.</p>
 <div class="gfx cards"><div class=""><h4>Fixed path</h4><p>Your code set the order before the run started.</p><small>Code decides</small></div><div class=""><h4>Step by step</h4><p>The model picks one action, reads the result, then picks again.</p><small>Model, each turn</small></div><div class=""><h4>Plan first</h4><p>The model writes the whole list, then it gets carried out.</p><small>Model, up front</small></div><div class="warn"><h4>Check and fix</h4><p>Something tests the draft, and failures go back for another try.</p><small>After the draft</small></div></div>
 <p>Tools from lesson 3 work underneath all four. They are how any of them touches the real world.</p>
