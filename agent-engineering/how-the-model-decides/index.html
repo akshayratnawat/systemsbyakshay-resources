@@ -123,7 +123,7 @@
 
 <h2><span class="mk">Introduction</span></h2>
 <p>In lesson 1 an agent found us a table. At every turn something had to choose the next move: which restaurant, which time, when to stop and ask. That something is the model.</p>
-<p>This lesson opens it up: how it reads what you give it, how it reasons, which model to pick and which settings matter. The dinner gets one new detail: <strong>one of your friends, Sam, cannot eat nuts</strong>.</p>
+<p>This lesson opens it up: what it reads, what you tell it, how it picks and reasons, and which model to choose. The dinner gets one new detail: <strong>one of your friends, Sam, cannot eat nuts</strong>.</p>
 
 <h2><span class="mk">1. What Is the Model Actually Doing?</span></h2>
 <p><mark>A large language model (LLM) predicts what text comes next, one small piece at a time.</mark></p>
@@ -208,7 +208,33 @@
 <li>Give the input clear sections with headings</li>
 </ul>
 
-<h2><span class="mk">5. Ways a Model Can Reason</span></h2>
+<h2><span class="mk">5. System Instructions</span></h2>
+<p>A <strong>system instruction</strong> is the standing brief your code sends on every call. The user's message says what they want now. This says how the agent always behaves.</p>
+<p>A good one covers six things. Here they are for our agent:</p>
+<div class="gfx six"><div><b>Role</b><span>You book restaurant tables for one person and their friends.</span></div><div><b>Tools</b><span>check_table, book_table, send_message.</span></div><div><b>Limits</b><span>Never book or pay without a clear yes.</span></div><div><b>Output</b><span>Reply with place, time, price and one question.</span></div><div><b>When things fail</b><span>If a check fails twice, say so and stop.</span></div><div><b>Tone</b><span>Short and friendly.</span></div></div>
+<div class="gfx two"><div class="not"><h4>Weak</h4><ul><li>"Be helpful."</li><li>"Be careful with money."</li><li>"Handle errors."</li></ul></div><div class="yes"><h4>Better</h4><ul><li>"Book tables for up to eight people."</li><li>"Ask before any deposit."</li><li>"Retry once, then tell the user."</li></ul></div></div>
+<p>Keep it short enough to read in one go. Put the rules that matter most first, and repeat the critical one at the end. Then test it, since a small wording change can change behaviour. Limits that must never break also belong in your code.</p>
+
+<h2><span class="mk">6. Temperature and Sampling</span></h2>
+<p>The model produces odds for the next token. <strong>Sampling</strong> is how one gets picked. <strong>Temperature</strong> sets how adventurous that pick is.</p>
+<div class="fig">
+  <div class="fig-title">Which restaurant will it check next?</div>
+  <p class="fig-note">Made-up odds. Move the sliders.</p>
+  <label for="temp">Temperature: <b id="tempv"></b></label><input type="range" id="temp" min="0" max="20" value="10">
+  <label for="topk">Top-K, keep the best: <b id="topkv"></b></label><input type="range" id="topk" min="1" max="5" value="5">
+  <label for="topp">Top-P, keep until the odds add up to: <b id="toppv"></b></label><input type="range" id="topp" min="50" max="100" step="5" value="100">
+  <div class="bars" id="odds"></div>
+</div>
+<ul>
+<li><strong>Low temperature:</strong> picks the likeliest option almost every time</li>
+<li><strong>High temperature:</strong> spreads the odds, so replies vary more</li>
+<li><strong>Top-K:</strong> only the K likeliest options stay in the draw</li>
+<li><strong>Top-P:</strong> the likeliest options stay until their odds reach P</li>
+</ul>
+<p>For tool calls you want the same choice each time, so where a model supports these settings, keep temperature low.</p>
+<div class="warn-box"><strong>Check your model first.</strong> Gemini 3.6 and later models ignore custom temperature, Top-P and Top-K, and Google says to remove them. Use the thinking level there instead. Details are in the <a href="https://ai.google.dev/gemini-api/docs/troubleshooting" target="_blank" rel="noopener">Gemini API troubleshooting guide</a>.</div>
+
+<h2><span class="mk">7. Ways a Model Can Reason</span></h2>
 <p>How you ask changes what you get. Three patterns are worth knowing.</p>
 <h3>1. Chain of Thought: show the steps</h3>
 <p>Ask the model to work through the problem before it answers. Basil Lane's set menu is $28 a head and your budget is $100.</p>
@@ -228,7 +254,7 @@
 <tr><td><strong>Decomposition</strong></td><td>A long job where order matters</td><td>More turns</td></tr>
 </table></div>
 
-<h2><span class="mk">6. Choosing a Model</span></h2>
+<h2><span class="mk">8. Choosing a Model</span></h2>
 <p>Model families come in sizes. Bigger ones handle harder decisions. Smaller ones are cheaper and faster.</p>
 <div class="gfx cards"><div><h4>Small</h4><p>Sort messages, pull out a date, check a format</p><small>Cheapest, fastest</small></div><div><h4>Medium</h4><p>Choose tools, summarise, run an everyday agent loop</p><small>Good default</small></div><div class="warn"><h4>Large</h4><p>Hard planning, tricky code, judgment calls</p><small>Costs the most</small></div></div>
 <p>In the Gemini family these are roughly Flash-Lite, Flash and the large Gemini 4 models. Names change often, so check the <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">model list</a>.</p>
@@ -237,34 +263,17 @@
 <div class="gfx steps"><div class="n "><i>1</i>Read the request: <b>small</b></div><u>&darr;</u><div class="n q"><i>2</i>Decide what to check next: <b>medium</b></div><u>&darr;</u><div class="n "><i>3</i>Untangle a clash, such as six people and a $100 budget: <b>large</b></div><u>&darr;</u><div class="n end"><i>4</i>Write the message to friends: <b>small</b></div></div>
 <p><strong>Pick by testing.</strong> Write down ten real requests with the answer you expect. Run them on each size, and keep the cheapest one that passes.</p>
 
-<h2><span class="mk">7. System Instructions</span></h2>
-<p>A <strong>system instruction</strong> is the standing brief your code sends on every call. The user's message says what they want now. This says how the agent always behaves.</p>
-<p>A good one covers six things. Here they are for our agent:</p>
-<div class="gfx six"><div><b>Role</b><span>You book restaurant tables for one person and their friends.</span></div><div><b>Tools</b><span>check_table, book_table, send_message.</span></div><div><b>Limits</b><span>Never book or pay without a clear yes.</span></div><div><b>Output</b><span>Reply with place, time, price and one question.</span></div><div><b>When things fail</b><span>If a check fails twice, say so and stop.</span></div><div><b>Tone</b><span>Short and friendly.</span></div></div>
-<div class="gfx two"><div class="not"><h4>Weak</h4><ul><li>"Be helpful."</li><li>"Be careful with money."</li><li>"Handle errors."</li></ul></div><div class="yes"><h4>Better</h4><ul><li>"Book tables for up to eight people."</li><li>"Ask before any deposit."</li><li>"Retry once, then tell the user."</li></ul></div></div>
-<p>Keep it short enough to read in one go. Put the rules that matter most first, and repeat the critical one at the end. Then test it, since a small wording change can change behaviour. Limits that must never break also belong in your code.</p>
-
-<h2><span class="mk">8. Temperature and Sampling</span></h2>
-<p>The model produces odds for the next token. <strong>Sampling</strong> is how one gets picked. <strong>Temperature</strong> sets how adventurous that pick is.</p>
-<div class="fig">
-  <div class="fig-title">Which restaurant will it check next?</div>
-  <p class="fig-note">Made-up odds. Move the sliders.</p>
-  <label for="temp">Temperature: <b id="tempv"></b></label><input type="range" id="temp" min="0" max="20" value="10">
-  <label for="topk">Top-K, keep the best: <b id="topkv"></b></label><input type="range" id="topk" min="1" max="5" value="5">
-  <label for="topp">Top-P, keep until the odds add up to: <b id="toppv"></b></label><input type="range" id="topp" min="50" max="100" step="5" value="100">
-  <div class="bars" id="odds"></div>
-</div>
-<ul>
-<li><strong>Low temperature:</strong> picks the likeliest option almost every time</li>
-<li><strong>High temperature:</strong> spreads the odds, so replies vary more</li>
-<li><strong>Top-K:</strong> only the K likeliest options stay in the draw</li>
-<li><strong>Top-P:</strong> the likeliest options stay until their odds reach P</li>
-</ul>
-<p>For tool calls you want the same choice each time, so where a model supports these settings, keep temperature low.</p>
-<div class="warn-box"><strong>Check your model first.</strong> Gemini 3.6 and later models ignore custom temperature, Top-P and Top-K, and Google says to remove them. Use the thinking level there instead. Details are in the <a href="https://ai.google.dev/gemini-api/docs/troubleshooting" target="_blank" rel="noopener">Gemini API troubleshooting guide</a>.</div>
-
-<h2><span class="mk">9. Common Mistakes</span></h2>
-<div class="gfx six"><div><b>Trusting mental maths</b><span>Give the agent a tool that runs the sum.</span></div><div><b>Assuming it remembers</b><span>It sees only what you send this time.</span></div><div><b>One model for everything</b><span>Route easy steps to a smaller one.</span></div><div><b>Vague instructions</b><span>Spell out limits and what to do on failure.</span></div><div><b>Unchecked facts</b><span>Book from tool results, never from memory.</span></div><div><b>Changing many things at once</b><span>Change one, rerun your test requests.</span></div></div>
+<h2><span class="mk">9. When It Goes Wrong, Where to Look</span></h2>
+<div class="table-wrap"><table>
+<tr><th>You see</th><th>Likely cause</th><th>Try</th></tr>
+<tr><td><strong>Gets a total wrong</strong></td><td>It did the sum itself</td><td>Give it a tool that calculates</td></tr>
+<tr><td><strong>Forgets the nut allergy</strong></td><td>The detail was trimmed away</td><td>Always keep the goal and limits</td></tr>
+<tr><td><strong>Books without asking</strong></td><td>The limit was vague, or only in the prompt</td><td>Spell it out and enforce it in code</td></tr>
+<tr><td><strong>Says a table is free, but it is not</strong></td><td>It answered without checking</td><td>Book only from tool results</td></tr>
+<tr><td><strong>Picks a different place every run</strong></td><td>Loose sampling or a loose brief</td><td>Tighten the instruction, then the settings</td></tr>
+<tr><td><strong>Slow and costly</strong></td><td>A large model on easy steps</td><td>Route those steps to a smaller one</td></tr>
+</table></div>
+<p>Change one thing at a time, then run your test requests again.</p>
 
 <h2><span class="mk">10. Real-World Example</span></h2>
 <p>A school office gets many emails from parents. An agent sorts them and drafts replies.</p>

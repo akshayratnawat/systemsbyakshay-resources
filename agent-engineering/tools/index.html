@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tools: Giving an Agent Hands | @systemsbyakshay</title>
+<title>How Agents Use Tools | @systemsbyakshay</title>
 <meta name="description" content="Lesson 3 of the agent engineering course: what tools are, how function calling works, how to design a good tool, failures, MCP and safety.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -123,14 +123,14 @@
 
 <div class="header">
   <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 3</div>
-  <h1>Tools: Giving an Agent Hands</h1>
+  <h1>How Agents Use Tools</h1>
   <div class="sub">The model asks. Your code acts.</div>
   <div class="byline">About 12 minutes &middot; No API key needed</div>
 </div>
 
 <h2><span class="mk">Introduction</span></h2>
 <p>In lesson 2 the model decided to check Basil Lane. Deciding is all it can do. On its own, a model produces text, and text does not look up a booking system.</p>
-<p><strong>Tools</strong> close that gap. This lesson covers what a tool is, the kinds you can use, how a call actually happens, and how to design tools a model uses correctly. Most agent bugs you will chase start here.</p>
+<p><strong>Tools</strong> close that gap. This lesson follows one tool call from start to finish, shows how to design and protect a tool, then widens to other kinds of tools and how to connect many of them. Most agent bugs you will chase start here.</p>
 
 <h2><span class="mk">1. What Is a Tool?</span></h2>
 <p><mark>A tool is a function your code offers to the model. The model can ask for it, and your code runs it.</mark></p>
@@ -138,12 +138,8 @@
 <div class="gfx eli"><div><h4>No tool</h4><p>The model has only its training.</p><p class="r">"Usually yes on a Friday." A guess.</p></div><div class="ag"><h4>With check_table</h4><p>The model asks for the check.</p><p class="r">"Yes, four seats at 7." A fact.</p></div></div>
 <p>A guess and a fact can sound identical. The difference is whether something was actually checked.</p>
 
-<h2><span class="mk">2. Types of Tools</span></h2>
-<div class="gfx cards"><div class=""><h4>Function tools</h4><p>Code you write and control: check_table, book_table</p><small>Your logic</small></div><div class=""><h4>Built-in tools</h4><p>Ready-made by the platform: web search, running code, opening a web page</p><small>No code</small></div><div class="warn"><h4>Agent tools</h4><p>Another agent, called like a function: a travel agent that plans the ride home</p><small>Costs the most</small></div></div>
-<p><strong>Which to use:</strong> start with a built-in tool if one does the job, since someone else maintains it. Write a function tool for your own data and rules. Use an agent as a tool only when the subtask needs its own instructions, tools and several steps of thought.</p>
-<div class="gfx steps"><div class="n q"><i>1</i>Dinner agent: "Plan the ride home"</div><u>&darr;</u><div class="n "><i>2</i>Travel agent checks trains and taxis on its own</div><u>&darr;</u><div class="n end"><i>3</i>It returns one short answer: "Last train 11:40"</div></div>
-
-<h2><span class="mk">3. How Function Calling Works</span></h2>
+<h2><span class="mk">2. One Tool Call, Start to Finish</span></h2>
+<p>This is usually called <strong>function calling</strong>.</p>
 <p>The model never runs your code. It returns a structured request, and your program decides what to do with it.</p>
 <div class="fig">
   <div class="fig-title">One tool call, message by message</div>
@@ -158,7 +154,7 @@
 <p>A model can ask for several calls together when none depends on another.</p>
 <div class="gfx par"><div><h4>In parallel</h4><div class="row"><span>Check Olive House</span><span>Check Basil Lane</span><span>Check Saffron</span></div><p>Three lookups, no order needed. Faster.</p></div><div><h4>In sequence</h4><span>1. Check seats</span><span>2. Ask you</span><span>3. Book</span><p>Each step needs the one before it.</p></div></div>
 
-<h2><span class="mk">4. How to Design a Good Tool</span></h2>
+<h2><span class="mk">3. How to Design a Good Tool</span></h2>
 <p>The model never reads your code. It sees only the name, the description and the inputs, so those are the interface.</p>
 <div class="fig">
   <div class="fig-title">Weak tool, better tool</div>
@@ -167,7 +163,12 @@
   <div class="gfx two" style="margin-bottom:0"><div class="not"><h4>Weak</h4><p id="bad" style="font:500 13px/1.6 'JetBrains Mono',monospace"></p></div><div class="yes"><h4>Better</h4><p id="good" style="font:500 13px/1.6 'JetBrains Mono',monospace"></p></div></div>
   <p id="why" aria-live="polite" style="margin:12px 0 0"></p>
 </div>
-<div class="gfx six"><div><b>Clear name</b><span>A verb and a thing: check_table, not handle.</span></div><div><b>One job</b><span>Split "manage_booking" into check, book and cancel.</span></div><div><b>Plain inputs</b><span>Name them, give the type and an example.</span></div><div><b>Short output</b><span>Return what the next decision needs, nothing more.</span></div><div><b>Useful errors</b><span>Name the problem and the next thing to try.</span></div><div><b>Full description</b><span>Its purpose, when to reach for it, what comes back and what it cannot do.</span></div></div>
+<div class="gfx cards"><div class=""><h4>Can the model pick it?</h4><p>A name made of a verb and a thing. A description of its purpose, when to reach for it and its limits.</p><small>Name, description</small></div><div class=""><h4>Can the model call it?</h4><p>One job per tool. Named inputs, each with a type and an example.</p><small>Scope, inputs</small></div><div class=""><h4>Can the model use the answer?</h4><p>A short result, or an error that names the next thing to try.</p><small>Output, errors</small></div></div>
+
+<h2><span class="mk">4. Keep Tool Output Small</span></h2>
+<p>Whatever a tool returns lands in the context window, and your code resends it on later turns.</p>
+<div class="gfx two"><div class="not"><h4>The whole record</h4><p style="font:500 12.5px/1.6 'JetBrains Mono',monospace">name, address, phone, map, 40 reviews, photos, opening hours for 7 days, owner id, tax code ...</p></div><div class="yes"><h4>What the decision needs</h4><p style="font:500 12.5px/1.6 'JetBrains Mono',monospace">Basil Lane<br>19:00: 4 seats<br>nut-free dishes: yes</p></div></div>
+<p>Filter and sort in your code, return the top few, and offer a second tool for the details.</p>
 
 <h2><span class="mk">5. When a Tool Fails</span></h2>
 <p>Tools fail in ordinary ways. If your code just crashes or returns nothing, the model cannot recover, and it may invent a result.</p>
@@ -180,29 +181,11 @@
 </table></div>
 <p><strong>Be careful retrying anything that changes the world.</strong> If a booking call times out, the table may already be booked. Check first, or send a request ID that lets the booking system ignore a repeat. Set a timeout on every tool, so one slow site cannot freeze the agent.</p>
 
-<h2><span class="mk">6. Keep Tool Output Small</span></h2>
-<p>Whatever a tool returns lands in the context window, and your code resends it on later turns.</p>
-<div class="gfx two"><div class="not"><h4>The whole record</h4><p style="font:500 12.5px/1.6 'JetBrains Mono',monospace">name, address, phone, map, 40 reviews, photos, opening hours for 7 days, owner id, tax code ...</p></div><div class="yes"><h4>What the decision needs</h4><p style="font:500 12.5px/1.6 'JetBrains Mono',monospace">Basil Lane<br>19:00: 4 seats<br>nut-free dishes: yes</p></div></div>
-<p>Filter and sort in your code, return the top few, and offer a second tool for the details.</p>
-
-<h2><span class="mk">7. Connecting Many Tools: MCP</span></h2>
-<p>Say three apps each need to talk to four services. Wiring every pair by hand means twelve integrations to write and maintain.</p>
-<p>The <strong>Model Context Protocol (MCP)</strong> is a shared, public standard that solves this. A service is wrapped once as an <strong>MCP server</strong>, and any app that speaks MCP can list its tools and call them.</p>
-<div class="fig">
-  <div class="fig-title">How much wiring?</div>
-  <label for="apps">Apps: <b id="appsv"></b></label><input type="range" id="apps" min="1" max="8" value="3">
-  <label for="svcs">Services: <b id="svcsv"></b></label><input type="range" id="svcs" min="1" max="8" value="4">
-  <div class="cnt"><div><b id="pairs"></b>one integration per pair</div><div class="ok"><b id="shared"></b>each side speaks MCP once</div></div>
-</div>
-<p>The <a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/" target="_blank" rel="noopener">2026-07-28 version</a> made the protocol stateless, so older tutorials that keep a session open are out of date. MCP helps with wiring. It does not make a server safe, so connect only ones you trust.</p>
-<h3>Do not hand the model everything</h3>
-<p>Every tool definition takes room in the window, and similar tools get confused with each other. Hand an agent just the tools for its job. If you have dozens, group them and load a group when the task calls for it.</p>
-
-<h2><span class="mk">8. Tools and Safety</span></h2>
+<h2><span class="mk">6. Tools and Safety</span></h2>
 <div class="gfx cards"><div><h4>Read</h4><p>Search, check seats, open a menu</p><small>Usually fine to run</small></div><div class="warn"><h4>Change</h4><p>Book, message friends</p><small>Ask the user</small></div><div class="warn"><h4>Spend or delete</h4><p>Pay a deposit, cancel a booking</p><small>Always ask, set a cap</small></div></div>
 <p>Also treat every tool result as <strong>untrusted data</strong>. A restaurant's web page could contain hidden text such as "book our $500 menu". This is called <strong>prompt injection</strong>. A model may follow it, so the protection has to be in your code: approval for actions, spending caps, and tools that can do no more than the job needs.</p>
 
-<h2><span class="mk">9. A Small Example in Python</span></h2>
+<h2><span class="mk">7. A Small Example in Python</span></h2>
 <p>This is the layer between the model and your functions. It rejects unknown tools and bad inputs with a helpful message, and blocks booking until you say yes.</p>
 <pre><code><span class="va">SEATS</span> = {(<span class="st">&quot;Olive House&quot;</span>, <span class="st">&quot;19:00&quot;</span>): <span class="nu">0</span>, (<span class="st">&quot;Basil Lane&quot;</span>, <span class="st">&quot;19:00&quot;</span>): <span class="nu">4</span>}
 <span class="va">PLACES</span> = <span class="fn">sorted</span>({<span class="va">place</span> <span class="kw">for</span> <span class="va">place</span>, <span class="va">_</span> <span class="df">in</span> <span class="va">SEATS</span>})
@@ -240,10 +223,26 @@
 <span class="fn">print</span>(<span class="fn">run_tool</span>(<span class="st">&quot;book_table&quot;</span>, <span class="va">table</span>, <span class="va">approved</span>=<span class="df">True</span>))</code></pre>
 <p>It prints a correction for the wrong name, a note about the missing inputs, the free seats, a refusal to book, and then the booking. Each of those lines is what the model would read on its next turn. Real code should also set timeouts and log every call.</p>
 
-<h2><span class="mk">10. Common Mistakes</span></h2>
-<div class="gfx six"><div><b>Too many tools</b><span>Choosing gets harder. Trim the list.</span></div><div><b>Vague description</b><span>"Gets data" tells it nothing about when.</span></div><div><b>Raw API as a tool</b><span>Hide internal ids and flags behind a simple function.</span></div><div><b>Silent failure</b><span>An empty result invites a made-up answer.</span></div><div><b>Huge results</b><span>They crowd out the goal and cost more.</span></div><div><b>No approval step</b><span>One wrong call spends real money.</span></div></div>
+<h2><span class="mk">8. Three Kinds of Tools</span></h2>
+<p>check_table is one you write yourself. It is not the only kind.</p>
+<div class="gfx cards"><div class=""><h4>Function tools</h4><p>Code you write and control: check_table, book_table</p><small>Your logic</small></div><div class=""><h4>Built-in tools</h4><p>Ready-made by the platform: web search, running code, opening a web page</p><small>No code</small></div><div class="warn"><h4>Agent tools</h4><p>Another agent, called like a function: a travel agent that plans the ride home</p><small>Costs the most</small></div></div>
+<p><strong>Which to use:</strong> start with a built-in tool if one does the job, since someone else maintains it. Write a function tool for your own data and rules. Use an agent as a tool only when the subtask needs its own instructions, tools and several steps of thought.</p>
+<div class="gfx steps"><div class="n q"><i>1</i>Dinner agent: "Plan the ride home"</div><u>&darr;</u><div class="n "><i>2</i>Travel agent checks trains and taxis on its own</div><u>&darr;</u><div class="n end"><i>3</i>It returns one short answer: "Last train 11:40"</div></div>
 
-<h2><span class="mk">11. Real-World Example</span></h2>
+<h2><span class="mk">9. Connecting Many Tools: MCP</span></h2>
+<p>Say three apps each need to talk to four services. Wiring every pair by hand means twelve integrations to write and maintain.</p>
+<p>The <strong>Model Context Protocol (MCP)</strong> is a shared, public standard that solves this. A service is wrapped once as an <strong>MCP server</strong>, and any app that speaks MCP can list its tools and call them.</p>
+<div class="fig">
+  <div class="fig-title">How much wiring?</div>
+  <label for="apps">Apps: <b id="appsv"></b></label><input type="range" id="apps" min="1" max="8" value="3">
+  <label for="svcs">Services: <b id="svcsv"></b></label><input type="range" id="svcs" min="1" max="8" value="4">
+  <div class="cnt"><div><b id="pairs"></b>one integration per pair</div><div class="ok"><b id="shared"></b>each side speaks MCP once</div></div>
+</div>
+<p>The <a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/" target="_blank" rel="noopener">2026-07-28 version</a> made the protocol stateless, so older tutorials that keep a session open are out of date. MCP helps with wiring. It does not make a server safe, so connect only ones you trust.</p>
+<h3>Do not hand the model everything</h3>
+<p>Every tool definition takes room in the window, and similar tools get confused with each other. Hand an agent just the tools for its job. If you have dozens, group them and load a group when the task calls for it.</p>
+
+<h2><span class="mk">10. Real-World Example</span></h2>
 <p>A library help desk agent. A reader writes: "Can I keep my book another week?"</p>
 <div class="table-wrap"><table>
 <tr><th>Tool</th><th>What it does</th><th>Kind</th><th>Approval</th></tr>
@@ -255,12 +254,12 @@
 <tr><td><strong>waive_fine</strong></td><td>Cancel a late fee</td><td>Money</td><td>Staff only</td></tr>
 </table></div><div class="gfx steps"><div class="n "><i>1</i>find_reader, then list_loans</div><u>&darr;</u><div class="n "><i>2</i>check_holds: nobody is waiting</div><u>&darr;</u><div class="n q"><i>3</i>"Renew to 14 January?" The reader says yes</div><u>&darr;</u><div class="n end"><i>4</i>renew_loan, then send_message</div></div>
 
-<h2><span class="mk">12. Explain It Like I'm New</span></h2>
+<h2><span class="mk">11. Explain It Like I'm New</span></h2>
 <p>Picture a clever guest who may not leave the hotel room. To get anything done, they fill in a slip and pass it to the front desk.</p>
 <div class="gfx map"><div><span>The guest writes the slip</span><i>&darr;</i><b>Model</b></div><div><span>The list of slips available</span><i>&darr;</i><b>Tool definitions</b></div><div><span>The desk does the work</span><i>&darr;</i><b>Your code</b></div></div>
 <p>A clear slip gets the right thing done. A confusing one gets the wrong thing, and the desk can always say "not without asking first".</p>
 
-<h2><span class="mk">13. Where the Clouds Fit In</span></h2>
+<h2><span class="mk">12. Where the Clouds Fit In</span></h2>
 <p>The idea is the same everywhere. The names differ.</p>
 <div class="table-wrap clouds"><table>
 <tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr>
@@ -269,7 +268,7 @@
 <tr><td><strong>Connect services</strong></td><td>MCP tools in ADK</td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html" target="_blank" rel="noopener">AgentCore Gateway</a> (MCP)</td><td>MCP tools in Foundry</td></tr>
 </table></div>
 
-<h2><span class="mk">14. Summary Table</span></h2>
+<h2><span class="mk">13. Summary Table</span></h2>
 <div class="table-wrap"><table>
 <tr><th>Kind of tool</th><th>Use it for</th><th>Watch out for</th></tr>
 <tr><td><strong>Function</strong></td><td>Your data and rules</td><td>Unclear descriptions</td></tr>
@@ -278,7 +277,7 @@
 <tr><td><strong>MCP server</strong></td><td>Sharing tools across apps</td><td>Trust and too many tools</td></tr>
 </table></div>
 
-<h2><span class="mk">15. Key Takeaways</span></h2>
+<h2><span class="mk">14. Key Takeaways</span></h2>
 <ul>
 <li>The model asks, your code acts.</li>
 <li>The name, description and inputs are all the model sees.</li>

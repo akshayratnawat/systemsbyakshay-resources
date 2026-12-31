@@ -142,7 +142,7 @@
 <h2><span class="mk">3. Core Components of an AI Agent</span></h2>
 <p>Agents come in many shapes, but you will find three parts in almost all of them.</p>
 
-<h3>1. Model (the brain)</h3>
+<h3>1. The model</h3>
 <p>All the thinking happens here. Its work is to:</p>
 <ul>
 <li>Read your request and work out what you want</li>
@@ -153,14 +153,14 @@
 </ul>
 <p><strong>Which model you pick matters.</strong> Jobs with many steps or tricky judgment calls suit the strongest models, such as Google's large Gemini 4 models or Claude Opus. Sorting, pulling out details and simple questions run well on lighter ones, such as Gemini Flash, which are cheaper and faster. Our dinner booking is an easy job, so try a light model first and move up only if it fails your tests.</p>
 
-<h3>2. Tools (the hands)</h3>
+<h3>2. The tools</h3>
 <p>These connect the model to the outside world. Take them away and you are back to a chatbot. They fall into three groups:</p>
 <div class="gfx cards"><div class=""><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg><h4>Find out</h4><p>Search restaurants, check seats, read your calendar</p><small>Low risk</small></div><div class="warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/></svg><h4>Do</h4><p>Book, email friends, pay a deposit</p><small>Ask first</small></div><div class=""><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><h4>Work out</h4><p>Split the bill, convert a time zone, run code</p><small>Low risk</small></div></div>
 <p>A tool is usually a function with a name, a description and a list of inputs:</p>
 <div class="gfx tool"><div class="hd"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></svg><b>check_table</b><span>a tool</span></div><dl><dt>Description</dt><dd>Free seats at one place and time</dd><dt>Inputs</dt><dd><span>place : text</span><span>time : text</span></dd></dl></div>
 <p>The model picks tools by reading these. Write a vague description and it will pick the wrong one. <strong>Find out</strong> tools are usually low risk. <strong>Do</strong> tools change things, so ask the person first.</p>
 
-<h3>3. Orchestration layer (the manager)</h3>
+<h3>3. The orchestration layer</h3>
 <p>You write this part in code. It passes messages between the model and the tools, and looks after:</p>
 <div class="gfx duty"><div><b>Loop</b><span>Decide, act, observe, repeat</span></div><div><b>State</b><span>What was tried, and what the model sees next</span></div><div><b>Errors</b><span>What to do if the booking site is down</span></div><div><b>Stopping</b><span>When to finish, and the step limit</span></div><div><b>Guardrails</b><span>Never pay without a yes</span></div></div>
 <p>At its simplest, the loop looks like this:</p>
@@ -176,9 +176,9 @@
 <div class="gfx arch">
 <div class="io">"Table for four"</div><u>&darr;</u>
 <div class="layer"><em>Orchestration layer</em>
-<div class="box"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11c1 1 1 2 1 4h4c0-2 0-3 1-4a6 6 0 0 0-3-11z"/></svg><b>Model</b><span>the brain</span></div>
+<div class="box"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11c1 1 1 2 1 4h4c0-2 0-3 1-4a6 6 0 0 0-3-11z"/></svg><b>Model</b><span>decides</span></div>
 <div class="wires"><div><span>&darr;</span>tool call</div><div><span class="up">&uarr;</span>result</div></div>
-<div class="box"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><b>Tools</b><span>the hands</span></div>
+<div class="box"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><b>Tools</b><span>do the work</span></div>
 </div>
 <u>&darr;</u><div class="io out">"Basil Lane at 7. Shall I book it?"</div>
 </div>
@@ -298,7 +298,7 @@
 <p>The three parts you just learned exist on all three big clouds, under different names.</p>
 <div class="table-wrap clouds"><table>
 <tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr>
-<tr><td><strong>Model (brain)</strong></td><td>Gemini</td><td>Claude, Nova and others, through Amazon Bedrock</td><td>OpenAI and other models, in Microsoft Foundry</td></tr>
+<tr><td><strong>Models</strong></td><td>Gemini</td><td>Claude, Nova and others, through Amazon Bedrock</td><td>OpenAI and other models, in Microsoft Foundry</td></tr>
 <tr><td><strong>Build the loop</strong></td><td><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit (ADK)</a></td><td><a href="https://strandsagents.com/docs/user-guide/sdk/deploy/deploy_to_bedrock_agentcore/python/" target="_blank" rel="noopener">Strands Agents</a></td><td><a href="https://learn.microsoft.com/en-us/agent-framework/overview/" target="_blank" rel="noopener">Microsoft Agent Framework</a></td></tr>
 <tr><td><strong>Run it</strong></td><td><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a> (formerly Vertex AI)</td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html" target="_blank" rel="noopener">Bedrock AgentCore Runtime</a></td><td><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-hosted-agent" target="_blank" rel="noopener">Foundry Agent Service</a></td></tr>
 </table></div>
