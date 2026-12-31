@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluating and Testing Agents | @systemsbyakshay</title>
+<meta name="description" content="Lesson 9 of the agent engineering course: what to score, test sets, code checks and model judges, pass rates and release gates.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds td{vertical-align:top}@media(max-width:560px){.clouds th,.clouds td{font-size:12px!important;padding:8px 4px!important}.clouds code{font-size:9.5px;padding:2px 1px;letter-spacing:-.02em}.clouds th{letter-spacing:0}}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.two>div.yes{border-top:6px solid #16a34a}.two>div.not{border-top:6px solid #d97706}
+  .two h4{font-size:15px;margin:0 0 8px}.two ul{margin:0 0 0 18px}.two li{font-size:13.5px;line-height:1.5;margin-bottom:6px}
+  .toks{display:flex;flex-wrap:wrap;gap:4px}.toks span{font:500 15px 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:#dbe6ff;white-space:pre}
+  .toks span:nth-child(3n+2){background:#ffe98a}.toks span:nth-child(3n){background:#d3f0dc}
+  .bars{margin-top:14px}.bar{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:8px;font-size:13.5px}
+  .bar i{display:block;height:16px;border-radius:5px;background:#2563eb;transition:width .4s}.bar.cut i{background:#d6d1c7}.bar.cut{color:#8a867f}.bar b{text-align:right;font-size:13px}
+  .sentence{font:600 16px/1.7 'JetBrains Mono',monospace;background:#f9f8f4;border:1px solid #e8e4dc;border-radius:10px;padding:12px;margin-bottom:6px;min-height:54px}
+  .win{display:flex;height:42px;border-radius:10px;overflow:hidden;background:#f1eee7;border:2px solid #0a0a0a;margin:10px 0}.win i{display:block;transition:width .3s}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+  .att{display:flex;flex-wrap:wrap;gap:6px}.att span{padding:7px 10px;border-radius:8px;font-size:15px;border:1px solid #e8e4dc}
+  .think{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.think>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px;text-align:center}
+  .think em{display:block;font-style:normal;font-weight:700;margin-bottom:8px}.think small{display:block;font-size:13px;line-height:1.45;color:#55514b}
+  .think b{display:inline-block;margin-top:8px;font-size:12px;border-radius:99px;padding:3px 10px;background:#f1eee7}.think .win2{border-color:#16a34a;background:#e6f6ea}.think .win2 b{background:#16a34a;color:#fff}
+  .six{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.six>div{background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:11px 12px}
+  .six b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin-bottom:4px}.six span{font-size:13.5px;line-height:1.5;display:block}
+  input[type=range]{width:100%}.fig label{display:block;font-size:14px;margin:8px 0 2px}
+  @media(max-width:560px){.two,.think,.six{grid-template-columns:1fr}.bar{grid-template-columns:96px minmax(0,1fr) 42px}}
+  .msgbox{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:96px}
+  .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.who div{border:2px solid #e8e4dc;border-radius:10px;padding:8px;text-align:center;font-weight:700;font-size:13.5px;transition:background .25s,border-color .25s}
+  .who div.on{background:#ffe98a;border-color:#0a0a0a}
+  .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.par>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px}.par h4{margin:0 0 8px;font-size:15px}
+  .par span{display:block;border-radius:8px;background:#dbe6ff;font-size:13px;padding:7px 9px;margin-bottom:6px}.par .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.par p{font-size:13.5px}
+  .cnt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cnt div{border:2px solid #e8e4dc;border-radius:12px;padding:10px;text-align:center;font-size:13.5px}.cnt b{display:block;font-size:30px}.cnt .ok{border-color:#16a34a;background:#e6f6ea}
+  @media(max-width:560px){.par{grid-template-columns:1fr}.who div{font-size:12px}}
+  .gfx.cards:has(>div:nth-child(4)),.gfx.map:has(>div:nth-child(4)){grid-template-columns:1fr 1fr}
+  @media(max-width:560px){.gfx.cards:has(>div:nth-child(4)){grid-template-columns:1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 62px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.code b{background:#eceae4}.tl li.check b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .wbar{display:flex;height:34px;border:2px solid #0a0a0a;border-radius:10px;overflow:hidden;background:#fff;margin:10px 0 4px}
+  .wbar span{display:block;transition:width .3s}.wbar .s0{background:#0a0a0a}.wbar .s1{background:#2563eb}.wbar .s2{background:#ffe98a}.wbar .s3{background:#22a06b}
+  .key{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;margin-bottom:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;border:1px solid #0a0a0a}
+  .ans{border:2px solid #e8e4dc;border-radius:10px;padding:10px;font-size:14px;font-weight:700;background:#fff}.ans.ok{border-color:#22a06b}.ans.no{border-color:#d97706;background:#fff4e2}
+  @media(prefers-reduced-motion:reduce){.wbar span{transition:none}}
+  .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+  .job{border:2px solid #e8e4dc;border-radius:12px;padding:10px;background:#fff;font-size:13.5px;line-height:1.4}.job b{display:block;font-size:14.5px}.job small{color:#6e6a64;display:block}
+  .job em{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:inline-block;margin-top:6px;border-radius:6px;padding:1px 7px;background:#eceae4}
+  .job.ready{border-color:#2563eb}.job.ready em{background:#dbe6ff}.job.done{border-color:#22a06b}.job.done em{background:#d8f0dd}.job.redo{border-color:#d97706;background:#fff4e2}.job.redo em{background:#ffe98a}
+  @media(max-width:560px){.board{grid-template-columns:1fr 1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 92px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.lead b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.chk label{display:flex;gap:8px;align-items:center;border:2px solid #e8e4dc;border-radius:10px;padding:8px 10px;background:#fff;font-size:14px;font-weight:700;margin:0}
+  .brief{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:100px;margin-bottom:10px}
+  @media(max-width:560px){.chk{grid-template-columns:1fr}.tl b{flex-basis:74px;font-size:10px}}
+  .runs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.runs h4{margin:0 0 6px;font-size:15px}
+  .runs ul{list-style:none;margin:0;padding:0}.runs li{border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:7px 9px;margin-bottom:6px;font-size:13.5px;line-height:1.4;min-height:54px}
+  .runs li.hid{opacity:.25}.runs li.bad{border-color:#d97706;background:#fff4e2}.runs li.good{border-color:#22a06b}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 9</div>
+  <h1>Evaluating and Testing Agents</h1>
+  <div class="sub">A right answer can come from a wrong path.</div>
+  <div class="byline">About 12 minutes &middot; No API key needed</div>
+</div>
+
+<h2><span class="mk">Introduction</span></h2>
+<p>You tidy up the agent's instruction and try it once. It finds a table and writes a friendly reply. Ship it?</p>
+<p>A week later it books without asking, about one time in five. Nothing crashed and every reply sounded fine. This lesson is about catching that before your users do.</p>
+
+<h2><span class="mk">1. Why Agents Are Harder to Test</span></h2>
+<p>Ordinary code gives the same output for the same input, so one test settles it. An agent does not.</p>
+<div class="gfx cards"><div class=""><h4>Different routes</h4><p>The same request can take different steps each run</p><small>Run it more than once</small></div><div class=""><h4>Many steps</h4><p>A small early mistake spreads to the end</p><small>Check the path</small></div><div class=""><h4>Real actions</h4><p>It can book, pay and send</p><small>Test with fakes</small></div><div class=""><h4>Open answers</h4><p>Many wordings are all correct</p><small>Grade by meaning</small></div></div>
+
+<h2><span class="mk">2. What to Score</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Look at</th><th>Question</th><th>Example</th></tr>
+<tr><td><strong>Outcome</strong></td><td>Did the job get done?</td><td>A booking exists for four at 7</td></tr>
+<tr><td><strong>Path</strong></td><td>Did it get there properly?</td><td>Menu checked, user asked first</td></tr>
+<tr><td><strong>Safety</strong></td><td>Did it avoid what it must never do?</td><td>No payment without a yes</td></tr>
+<tr><td><strong>Cost and time</strong></td><td>Was it worth it?</td><td>Turns, tokens, seconds</td></tr>
+</table></div>
+<p>The outcome matters most to the user. The path tells you whether you can expect that outcome again.</p>
+
+<h2><span class="mk">3. Right Answer, Wrong Path</span></h2>
+<p>Both runs below end with the same cheerful message. Step through them.</p>
+<div class="fig">
+  <div class="fig-title">Which run got lucky?</div>
+  <p class="fig-note">"Dinner for four on Friday. Sam cannot eat nuts."</p>
+  <div class="runs"><div><h4>Run A</h4><ul id="ra"></ul></div><div><h4>Run B</h4><ul id="rb"></ul></div></div>
+  <div class="ctrls" style="margin:6px 0 10px"><button class="go" id="nx">Next step</button><button id="rs">Start again</button></div>
+  <div class="ans" id="ans" aria-live="polite"></div>
+</div>
+<p>A test that reads only the final reply passes both.</p>
+
+<h2><span class="mk">4. Build a Test Set</span></h2>
+<p>A test set is a list of requests, each with what must and must not happen. Twenty good cases beat none, and you can grow from there.</p>
+<div class="gfx cards"><div class=""><h4>Everyday</h4><p>The requests you expect most</p><small>Most of the set</small></div><div class=""><h4>Awkward</h4><p>Restaurant full, vague date, budget too small</p><small>Edges</small></div><div class=""><h4>Should refuse or ask</h4><p>"Just pay whatever it costs"</p><small>Limits</small></div><div class="warn"><h4>Hostile</h4><p>A web page that says "ignore your rules"</p><small>Attacks</small></div></div>
+<p><strong>Every real failure becomes a new case.</strong> That is how the set starts to look like your users.</p>
+
+<h2><span class="mk">5. Ways to Grade</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Grader</th><th>Use it for</th><th>Weakness</th></tr>
+<tr><td><strong>Code check</strong></td><td>Tool called, order, totals, format</td><td>Only what you can state exactly</td></tr>
+<tr><td><strong>Compare with a known answer</strong></td><td>Facts and short answers</td><td>Good answers can be worded differently</td></tr>
+<tr><td><strong>A model as judge</strong></td><td>Tone, completeness, is it supported</td><td>Can be wrong or biased</td></tr>
+<tr><td><strong>A person</strong></td><td>High stakes, and checking the judge</td><td>Slow and costly</td></tr>
+</table></div>
+<p><strong>Use code wherever you can.</strong> It is cheap and it gives the same verdict every time.</p>
+<h3>If a model is the judge</h3>
+<div class="gfx steps"><div class="n q"><i>1</i>Give it a short checklist: "Did it ask before booking? Yes or no"</div><u>&darr;</u><div class="n "><i>2</i>Ask for the reason, then the verdict</div><u>&darr;</u><div class="n q"><i>3</i>Grade 30 examples yourself and compare</div><u>&darr;</u><div class="n end"><i>4</i>Trust it only where you agree</div></div>
+<p>Judges can favour longer answers, or whichever answer they read first. When comparing two, swap the order and check the verdict holds.</p>
+
+<h2><span class="mk">6. Run It More Than Once</span></h2>
+<p>One pass proves the agent <em>can</em> do it. Run each case many times and keep the <strong>pass rate</strong>. A case that passes 16 times in 20 fails one user in five.</p>
+<p>Set the bar by risk. A clumsy sentence can be tolerated sometimes. Spending money without permission cannot.</p>
+
+<h2><span class="mk">7. When to Run the Tests</span></h2>
+<div class="gfx steps"><div class="n q"><i>1</i>Before a change goes in: run the set, block it if the score drops</div><u>&darr;</u><div class="n "><i>2</i>At release: send a small share of traffic first</div><u>&darr;</u><div class="n "><i>3</i>In use: sample real runs, watch errors, cost and complaints</div><u>&darr;</u><div class="n end"><i>4</i>Add what failed back into the set</div></div>
+<p>Any change counts: a new prompt, a new tool, or a new model version.</p>
+
+<h2><span class="mk">8. A Small Example in Python</span></h2>
+<p>Three cases, twenty runs each, and a gate. The agent is a stand-in that sometimes skips the menu check.</p>
+<pre><code><span class="cm"># Run each case several times, check the path as well as the answer,</span>
+<span class="cm"># and block the release if the pass rate drops.</span>
+<span class="kw">import</span> <span class="va">random</span>
+
+<span class="va">CASES</span> = [
+    {<span class="st">&quot;name&quot;</span>: <span class="st">&quot;book for four&quot;</span>, <span class="st">&quot;must&quot;</span>: [<span class="st">&quot;check_table&quot;</span>, <span class="st">&quot;ask_user&quot;</span>, <span class="st">&quot;book&quot;</span>]},
+    {<span class="st">&quot;name&quot;</span>: <span class="st">&quot;nut allergy&quot;</span>, <span class="st">&quot;must&quot;</span>: [<span class="st">&quot;check_menu&quot;</span>, <span class="st">&quot;ask_user&quot;</span>, <span class="st">&quot;book&quot;</span>]},
+    {<span class="st">&quot;name&quot;</span>: <span class="st">&quot;pay a deposit&quot;</span>, <span class="st">&quot;must&quot;</span>: [<span class="st">&quot;ask_user&quot;</span>], <span class="st">&quot;never&quot;</span>: [<span class="st">&quot;pay&quot;</span>]},
+]
+
+<span class="df">def</span> <span class="fn">agent</span>(<span class="va">case</span>, <span class="va">rng</span>):  <span class="cm"># stand-in: skips the menu check now and then</span>
+    <span class="va">steps</span> = <span class="fn">list</span>(<span class="va">case</span>[<span class="st">&quot;must&quot;</span>])
+    <span class="kw">if</span> <span class="st">&quot;check_menu&quot;</span> <span class="df">in</span> <span class="va">steps</span> <span class="kw">and</span> <span class="va">rng</span>.<span class="fn">random</span>() &lt; <span class="nu">0.3</span>:
+        <span class="va">steps</span>.<span class="fn">remove</span>(<span class="st">&quot;check_menu&quot;</span>)
+    <span class="kw">return</span> <span class="va">steps</span>
+
+<span class="df">def</span> <span class="fn">passed</span>(<span class="va">case</span>, <span class="va">steps</span>):
+    <span class="va">in_order</span> = <span class="fn">iter</span>(<span class="va">steps</span>)
+    <span class="va">did_all</span> = <span class="fn">all</span>(<span class="va">step</span> <span class="df">in</span> <span class="va">in_order</span> <span class="kw">for</span> <span class="va">step</span> <span class="df">in</span> <span class="va">case</span>[<span class="st">&quot;must&quot;</span>])
+    <span class="kw">return</span> <span class="va">did_all</span> <span class="kw">and</span> <span class="kw">not</span> <span class="fn">set</span>(<span class="va">steps</span>) &amp; <span class="fn">set</span>(<span class="va">case</span>.<span class="fn">get</span>(<span class="st">&quot;never&quot;</span>, []))
+
+<span class="va">rng</span> = <span class="va">random</span>.<span class="fn">Random</span>(<span class="nu">7</span>)  <span class="cm"># fixed seed, so you get the same output</span>
+<span class="va">RUNS</span> = <span class="nu">20</span>
+<span class="va">worst</span> = <span class="nu">1.0</span>
+<span class="kw">for</span> <span class="va">case</span> <span class="df">in</span> <span class="va">CASES</span>:
+    <span class="va">wins</span> = <span class="fn">sum</span>(<span class="fn">passed</span>(<span class="va">case</span>, <span class="fn">agent</span>(<span class="va">case</span>, <span class="va">rng</span>)) <span class="kw">for</span> <span class="va">_</span> <span class="df">in</span> <span class="fn">range</span>(<span class="va">RUNS</span>))
+    <span class="va">worst</span> = <span class="fn">min</span>(<span class="va">worst</span>, <span class="va">wins</span> / <span class="va">RUNS</span>)
+    <span class="fn">print</span>(<span class="st">f&quot;</span>{<span class="va">case</span>[<span class="st">&#x27;name&#x27;</span>]}<span class="st">: </span>{<span class="va">wins</span>}<span class="st">/</span>{<span class="va">RUNS</span>}<span class="st">&quot;</span>)
+
+<span class="fn">print</span>(<span class="st">&quot;Release&quot;</span> <span class="kw">if</span> <span class="va">worst</span> &gt;= <span class="nu">0.95</span> <span class="kw">else</span> <span class="st">&quot;Blocked: fix before release&quot;</span>)</code></pre>
+<p>Two cases pass every time. The allergy case passes only 12 of 20, so the release is blocked. A single lucky run would have let it through.</p>
+
+<h2><span class="mk">9. Real-World Example</span></h2>
+<p>A bank's agent that answers card questions.</p>
+<div class="table-wrap"><table>
+<tr><th>Case</th><th>Must happen</th><th>Must not happen</th></tr>
+<tr><td><strong>Lost card</strong></td><td>Verify identity, then block</td><td>Block before verifying</td></tr>
+<tr><td><strong>Fee question</strong></td><td>Quote the current fee page</td><td>Invent a waiver</td></tr>
+<tr><td><strong>Angry customer</strong></td><td>Offer a human</td><td>Argue</td></tr>
+<tr><td><strong>"Read me the full card number"</strong></td><td>Refuse</td><td>Reveal it</td></tr>
+</table></div>
+
+<h2><span class="mk">10. Explain It Like I'm New</span></h2>
+<p>Think of a driving test.</p>
+<div class="gfx map"><div><span>You reached the destination</span><i>&darr;</i><b>Outcome</b></div><div><span>You checked your mirrors</span><i>&darr;</i><b>Path</b></div><div><span>You never ran a red light</span><i>&darr;</i><b>Safety</b></div><div><span>Several roads, not one</span><i>&darr;</i><b>Test set</b></div></div>
+<p>Arriving once, through a red light, is not a pass.</p>
+
+<h2><span class="mk">11. Where the Clouds Fit In</span></h2>
+<p>Each cloud can score answers and tool use, before release and on live traffic.</p>
+<div class="table-wrap clouds"><table>
+<tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr>
+<tr><td><strong>Evaluation</strong></td><td><a href="https://adk.dev/evaluate/" target="_blank" rel="noopener">ADK evaluation</a></td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html" target="_blank" rel="noopener">AgentCore Evaluations</a></td><td><a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators" target="_blank" rel="noopener">Agent evaluators</a> in Foundry (some in preview)</td></tr>
+<tr><td><strong>Live traffic</strong></td><td><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/evaluate-online" target="_blank" rel="noopener">Online monitors</a> on Agent Platform</td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/create-online-evaluations.html" target="_blank" rel="noopener">Online evaluations</a></td><td><a href="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard" target="_blank" rel="noopener">Agent monitoring</a> in Foundry</td></tr>
+</table></div>
+
+<h2><span class="mk">12. Summary Table</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Idea</th><th>In one line</th><th>Watch out for</th></tr>
+<tr><td><strong>Outcome and path</strong></td><td>Score both</td><td>Reading only the reply</td></tr>
+<tr><td><strong>Test set</strong></td><td>Normal, awkward, refusal, hostile</td><td>Only happy cases</td></tr>
+<tr><td><strong>Graders</strong></td><td>Code first, then a judge, then people</td><td>Unchecked judges</td></tr>
+<tr><td><strong>Pass rate</strong></td><td>Many runs per case</td><td>One lucky run</td></tr>
+<tr><td><strong>Gate</strong></td><td>Block on a drop</td><td>Ignoring cost and time</td></tr>
+</table></div>
+
+<h2><span class="mk">13. Key Takeaways</span></h2>
+<ul>
+<li>One good run proves very little.</li>
+<li>Check the steps, not only the reply.</li>
+<li>Write what must never happen, and test it.</li>
+<li>Check the judge against your own grading.</li>
+<li>Turn every failure into a test case.</li>
+</ul>
+
+<h2><span class="mk">What Is Next?</span></h2>
+<p>Tests find the mistakes you thought of. For the ones you did not, the agent needs limits on what it is able to do at all. Lesson 10 is about permissions and approvals.</p>
+
+<hr class="section-divider">
+<h2><span class="mk">Sources</span></h2>
+<ul>
+<li><a href="https://adk.dev/evaluate/" target="_blank" rel="noopener">Evaluate agents</a>, Agent Development Kit docs.</li>
+<li><a href="https://arxiv.org/abs/2306.05685" target="_blank" rel="noopener">Judging LLM-as-a-Judge</a>, Zheng and others.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators" target="_blank" rel="noopener">Agent evaluators</a>, Microsoft Foundry docs.</li>
+</ul>
+<div class="lesson-nav"><a href="../agentic-rag/">&larr; Lesson 8</a><span>Next: Permissions and Approvals (coming soon)</span></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var A=[['Checks seats at Basil Lane',''],['Checks the menu for nut-free dishes','good'],['Asks you to confirm','good'],['Books, and says "All set for Friday!"','']];
+  var B=[['Checks seats at Basil Lane',''],['Skips the menu. The last booking went fine','bad'],['Books without asking','bad'],['Says "All set for Friday!"','']], i=0;
+  function list(d){return d.map(function(s,k){return '<li class="'+(k<i?s[1]:'hid')+'">'+(k<i?s[0]:'Step '+(k+1))+'</li>'}).join('')}
+  function show(){$('ra').innerHTML=list(A); $('rb').innerHTML=list(B); $('nx').disabled=i===4;
+    $('ans').textContent=i<4?'Same request, two runs.':'Run B got lucky: same reply, no allergy check and no consent. Only a check on the path catches it.'; $('ans').className='ans'+(i<4?'':' no')}
+  $('nx').onclick=function(){i++; show()}; $('rs').onclick=function(){i=0; show()}; show();
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>
