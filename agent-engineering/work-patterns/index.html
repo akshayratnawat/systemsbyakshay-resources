@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Choosing How an Agent Works | @systemsbyakshay</title>
+<meta name="description" content="Lesson 4 of the agent engineering course: fixed paths, step by step loops, planning first and checking results, and how to choose between them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds td{vertical-align:top}@media(max-width:560px){.clouds th,.clouds td{font-size:12px!important;padding:8px 4px!important}.clouds code{font-size:9.5px;padding:2px 1px;letter-spacing:-.02em}.clouds th{letter-spacing:0}}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.two>div.yes{border-top:6px solid #16a34a}.two>div.not{border-top:6px solid #d97706}
+  .two h4{font-size:15px;margin:0 0 8px}.two ul{margin:0 0 0 18px}.two li{font-size:13.5px;line-height:1.5;margin-bottom:6px}
+  .toks{display:flex;flex-wrap:wrap;gap:4px}.toks span{font:500 15px 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:#dbe6ff;white-space:pre}
+  .toks span:nth-child(3n+2){background:#ffe98a}.toks span:nth-child(3n){background:#d3f0dc}
+  .bars{margin-top:14px}.bar{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:8px;font-size:13.5px}
+  .bar i{display:block;height:16px;border-radius:5px;background:#2563eb;transition:width .4s}.bar.cut i{background:#d6d1c7}.bar.cut{color:#8a867f}.bar b{text-align:right;font-size:13px}
+  .sentence{font:600 16px/1.7 'JetBrains Mono',monospace;background:#f9f8f4;border:1px solid #e8e4dc;border-radius:10px;padding:12px;margin-bottom:6px;min-height:54px}
+  .win{display:flex;height:42px;border-radius:10px;overflow:hidden;background:#f1eee7;border:2px solid #0a0a0a;margin:10px 0}.win i{display:block;transition:width .3s}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+  .att{display:flex;flex-wrap:wrap;gap:6px}.att span{padding:7px 10px;border-radius:8px;font-size:15px;border:1px solid #e8e4dc}
+  .think{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.think>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px;text-align:center}
+  .think em{display:block;font-style:normal;font-weight:700;margin-bottom:8px}.think small{display:block;font-size:13px;line-height:1.45;color:#55514b}
+  .think b{display:inline-block;margin-top:8px;font-size:12px;border-radius:99px;padding:3px 10px;background:#f1eee7}.think .win2{border-color:#16a34a;background:#e6f6ea}.think .win2 b{background:#16a34a;color:#fff}
+  .six{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.six>div{background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:11px 12px}
+  .six b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin-bottom:4px}.six span{font-size:13.5px;line-height:1.5;display:block}
+  input[type=range]{width:100%}.fig label{display:block;font-size:14px;margin:8px 0 2px}
+  @media(max-width:560px){.two,.think,.six{grid-template-columns:1fr}.bar{grid-template-columns:96px minmax(0,1fr) 42px}}
+  .msgbox{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:96px}
+  .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.who div{border:2px solid #e8e4dc;border-radius:10px;padding:8px;text-align:center;font-weight:700;font-size:13.5px;transition:background .25s,border-color .25s}
+  .who div.on{background:#ffe98a;border-color:#0a0a0a}
+  .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.par>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px}.par h4{margin:0 0 8px;font-size:15px}
+  .par span{display:block;border-radius:8px;background:#dbe6ff;font-size:13px;padding:7px 9px;margin-bottom:6px}.par .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.par p{font-size:13.5px}
+  .cnt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cnt div{border:2px solid #e8e4dc;border-radius:12px;padding:10px;text-align:center;font-size:13.5px}.cnt b{display:block;font-size:30px}.cnt .ok{border-color:#16a34a;background:#e6f6ea}
+  @media(max-width:560px){.par{grid-template-columns:1fr}.who div{font-size:12px}}
+  .gfx.cards:has(>div:nth-child(4)),.gfx.map:has(>div:nth-child(4)){grid-template-columns:1fr 1fr}
+  @media(max-width:560px){.gfx.cards:has(>div:nth-child(4)){grid-template-columns:1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 62px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.code b{background:#eceae4}.tl li.check b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 4</div>
+  <h1>Choosing How an Agent Works</h1>
+  <div class="sub">Who picks the next step, and when.</div>
+  <div class="byline">About 10 minutes &middot; No API key needed</div>
+</div>
+
+<h2><span class="mk">Introduction</span></h2>
+<p>So far the dinner agent has had a small job: find a table for four on Friday. Now you ask for more. <strong>"Dinner for four on Friday, then a film, under $100 in total."</strong></p>
+<p>Now the steps depend on each other. A late table changes which film works, and an expensive dinner leaves less for tickets. So it matters <em>how</em> the agent goes about it, and that is what this lesson covers.</p>
+
+<h2><span class="mk">1. Who Decides the Next Step, and When?</span></h2>
+<p><mark>A work pattern is the order in which an agent thinks, acts and checks.</mark></p>
+<p>Four patterns cover most needs. The difference between them is who picks the next step, and at what moment.</p>
+<div class="gfx cards"><div class=""><h4>Fixed path</h4><p>Your code set the order before the run started.</p><small>Code decides</small></div><div class=""><h4>Step by step</h4><p>The model picks one action, reads the result, then picks again.</p><small>Model, each turn</small></div><div class=""><h4>Plan first</h4><p>The model writes the whole list, then it gets carried out.</p><small>Model, up front</small></div><div class="warn"><h4>Check and fix</h4><p>Something tests the draft, and failures go back for another try.</p><small>After the draft</small></div></div>
+<p>Tools from lesson 3 work underneath all four. They are how any of them touches the real world.</p>
+
+<h2><span class="mk">2. Fixed Path: Your Code Decides</span></h2>
+<p><strong>The steps are written by you, and the model only fills in the parts that need language.</strong></p>
+<div class="gfx steps"><div class="n q"><i>1</i>Model reads the request and pulls out day, people, budget</div><u>&darr;</u><div class="n "><i>2</i>Code checks tables</div><u>&darr;</u><div class="n "><i>3</i>Code checks films</div><u>&darr;</u><div class="n end"><i>4</i>Model writes the reply</div></div>
+<p>It is cheap, fast and easy to test, because every run takes the same route. It breaks when a request does not fit the route, such as "or lunch on Saturday if Friday is full".</p>
+<p><strong>Start here.</strong> If you can draw the steps before seeing the request, you do not need the model to choose them.</p>
+
+<h2><span class="mk">3. Step by Step: Act, Look, Decide Again</span></h2>
+<p><strong>The model chooses one action, sees what came back, and only then chooses the next.</strong> This is the loop from lesson 1, and it is widely known as <strong>ReAct</strong>, short for reason and act.</p>
+<div class="gfx steps"><div class="n "><i>1</i>Check Olive House</div><u>&darr;</u><div class="n q"><i>2</i>Result: full. So try Basil Lane</div><u>&darr;</u><div class="n q"><i>3</i>Result: 4 seats at 7. So look for a later film</div><u>&darr;</u><div class="n end"><i>4</i>Film at 9:45 fits. Ask the user</div></div>
+<p>Use it when the next step depends on what the last one found. The price is one model call per turn, and it can wander or repeat itself, so give it a <strong>step limit</strong> and stop it when the same call shows up twice.</p>
+
+<h2><span class="mk">4. Plan First, Then Carry It Out</span></h2>
+<p><strong>The model writes a short plan before anything runs.</strong> Your code, or a smaller model, then works through it.</p>
+<div class="gfx two"><div class="yes"><h4>The plan</h4><p>1. Find a table for four<br>2. Find a film that starts after dinner<br>3. Add up the cost<br>4. Ask the user to confirm</p></div><div><h4>Why bother</h4><p>You can read it before money moves, independent steps can run together, and progress is easy to show.</p></div></div>
+<h3>Plans go stale</h3>
+<p>Olive House turns out to be full. A rigid agent carries on and picks a film for a dinner that will not happen. So give the plan a way back: when a step fails, send the model the plan, what is done and what went wrong, and ask it to redo <strong>only the rest</strong>.</p>
+
+<h2><span class="mk">5. Check Before You Finish</span></h2>
+<p><strong>A draft is tested before anyone acts on it.</strong> A failed test goes back with the reason. You may see this called <strong>reflection</strong>.</p>
+<p>Not all checks are worth the same:</p>
+<div class="table-wrap"><table>
+<tr><th>Who checks</th><th>Example</th><th>How much to trust it</th></tr>
+<tr><td><strong>Code or a tool</strong></td><td>Total is $104, budget is $100</td><td>High, it is a fact</td></tr>
+<tr><td><strong>A second model call with a checklist</strong></td><td>"Is Sam's nut allergy covered in this message?"</td><td>Useful for wording and missed points</td></tr>
+<tr><td><strong>The same model asked "are you sure?"</strong></td><td>It re-reads its own answer</td><td>Low, it has nothing new to go on</td></tr>
+</table></div>
+<p>One <a href="https://arxiv.org/abs/2310.01798" target="_blank" rel="noopener">research paper</a> found that models asked to review their own reasoning, with no outside feedback, often did not improve and sometimes got worse. <strong>Give the check something new</strong>: a number, a test result, a rule. Cap the retries at two or three, then ask a person.</p>
+
+<h2><span class="mk">6. Same Evening, Four Ways</span></h2>
+<div class="fig">
+  <div class="fig-title">Watch each pattern handle a full restaurant</div>
+  <p class="fig-note">Pick a pattern. These traces are made up to show the shape, not measured.</p>
+  <div class="ctrls" id="pats"></div>
+  <ul class="tl" id="tl"></ul>
+  <p id="verdict" aria-live="polite" style="margin:8px 0 0;font-weight:700"></p>
+</div>
+
+<h2><span class="mk">7. How to Choose</span></h2>
+<p>Ask these in order and stop at the first yes. Then add a check if a wrong answer would cost something.</p>
+<div class="gfx steps"><div class="n q"><i>1</i>Can you write the steps before seeing the request? <b>Fixed path</b></div><u>&darr;</u><div class="n q"><i>2</i>Can all the steps be listed as soon as you read the request? <b>Plan first</b></div><u>&darr;</u><div class="n end"><i>3</i>Does each step depend on what the last one found? <b>Step by step</b></div></div>
+<h3>Mixing them</h3>
+<p>Real agents often combine patterns. For the Friday evening, a sensible mix is a rough plan, a small loop inside any step that hits a surprise, and a code check before booking.</p>
+<div class="gfx steps"><div class="n q"><i>1</i>Plan: table, film, cost, confirm</div><u>&darr;</u><div class="n "><i>2</i>Step by step inside "table", because Olive House is full</div><u>&darr;</u><div class="n q"><i>3</i>Check cost and allergy</div><u>&darr;</u><div class="n end"><i>4</i>You say yes, then book</div></div>
+<p>Each layer adds model calls, waiting time and places to debug. Add one only when your test requests show a failure that it fixes.</p>
+
+<h2><span class="mk">8. A Small Example in Python</span></h2>
+<p>This shows plan, check and replan working together, with a limit of three tries.</p>
+<pre><code><span class="cm"># Plan, check, replan. The two &quot;model&quot; functions are stand-ins,</span>
+<span class="cm"># so this runs without an API key.</span>
+<span class="va">SEATS</span> = {<span class="st">&quot;Olive House&quot;</span>: <span class="nu">0</span>, <span class="st">&quot;Basil Lane&quot;</span>: <span class="nu">4</span>}
+<span class="va">DINNER</span> = {<span class="st">&quot;Olive House&quot;</span>: <span class="nu">17</span>, <span class="st">&quot;Basil Lane&quot;</span>: <span class="nu">15</span>}  <span class="cm"># dollars per person</span>
+<span class="va">FILMS</span> = {<span class="st">&quot;9:00&quot;</span>: <span class="nu">11</span>, <span class="st">&quot;9:45&quot;</span>: <span class="nu">9</span>}
+<span class="va">BUDGET</span> = <span class="nu">100</span>
+
+<span class="df">def</span> <span class="fn">make_plan</span>():  <span class="cm"># a real agent asks the model for this</span>
+    <span class="kw">return</span> {<span class="st">&quot;place&quot;</span>: <span class="st">&quot;Olive House&quot;</span>, <span class="st">&quot;film&quot;</span>: <span class="st">&quot;9:00&quot;</span>}
+
+<span class="df">def</span> <span class="fn">check</span>(<span class="va">plan</span>):  <span class="cm"># facts and sums, no model needed</span>
+    <span class="kw">if</span> <span class="va">SEATS</span>[<span class="va">plan</span>[<span class="st">&quot;place&quot;</span>]] &lt; <span class="nu">4</span>:
+        <span class="kw">return</span> <span class="st">&quot;no table&quot;</span>
+    <span class="va">cost</span> = <span class="nu">4</span> * (<span class="va">DINNER</span>[<span class="va">plan</span>[<span class="st">&quot;place&quot;</span>]] + <span class="va">FILMS</span>[<span class="va">plan</span>[<span class="st">&quot;film&quot;</span>]])
+    <span class="kw">if</span> <span class="va">cost</span> &gt; <span class="va">BUDGET</span>:
+        <span class="kw">return</span> <span class="st">f&quot;</span><span class="st">over budget at $</span>{<span class="va">cost</span>}<span class="st">&quot;</span>
+    <span class="kw">return</span> <span class="df">None</span>
+
+<span class="df">def</span> <span class="fn">replan</span>(<span class="va">plan</span>, <span class="va">problem</span>):  <span class="cm"># a real agent sends the problem to the model</span>
+    <span class="kw">if</span> <span class="va">problem</span> == <span class="st">&quot;no table&quot;</span>:
+        <span class="kw">return</span> {**<span class="va">plan</span>, <span class="st">&quot;place&quot;</span>: <span class="st">&quot;Basil Lane&quot;</span>}
+    <span class="kw">return</span> {**<span class="va">plan</span>, <span class="st">&quot;film&quot;</span>: <span class="st">&quot;9:45&quot;</span>}
+
+<span class="va">plan</span> = <span class="fn">make_plan</span>()
+<span class="kw">for</span> <span class="va">attempt</span> <span class="df">in</span> <span class="fn">range</span>(<span class="nu">1</span>, <span class="nu">4</span>):
+    <span class="va">problem</span> = <span class="fn">check</span>(<span class="va">plan</span>)
+    <span class="fn">print</span>(<span class="st">f&quot;</span><span class="st">Try </span>{<span class="va">attempt</span>}<span class="st">: </span>{<span class="va">plan</span>[<span class="st">&#x27;place&#x27;</span>]}<span class="st">, film </span>{<span class="va">plan</span>[<span class="st">&#x27;film&#x27;</span>]}<span class="st">: </span>{<span class="va">problem</span> <span class="kw">or</span> <span class="st">&#x27;ok&#x27;</span>}<span class="st">&quot;</span>)
+    <span class="kw">if</span> <span class="va">problem</span> <span class="kw">is</span> <span class="df">None</span>:
+        <span class="fn">print</span>(<span class="st">&quot;Ask the user before booking.&quot;</span>)
+        <span class="kw">break</span>
+    <span class="va">plan</span> = <span class="fn">replan</span>(<span class="va">plan</span>, <span class="va">problem</span>)
+<span class="kw">else</span>:
+    <span class="fn">print</span>(<span class="st">&quot;Stop and tell the user what is blocking it.&quot;</span>)</code></pre>
+<p>The first try has no table. The second finds a table but costs $104. The third costs $96 and passes. Notice that the check never asks a model anything.</p>
+
+<h2><span class="mk">9. Real-World Example</span></h2>
+<p>A shop turns customer returns into refunds.</p>
+<div class="table-wrap"><table>
+<tr><th>Part of the job</th><th>Pattern</th><th>Why</th></tr>
+<tr><td><strong>Read the request, look up the order</strong></td><td>Fixed path</td><td>Same two steps every time</td></tr>
+<tr><td><strong>A parcel is missing or the story does not match</strong></td><td>Step by step</td><td>Each lookup decides the next</td></tr>
+<tr><td><strong>One customer, several orders to sort out</strong></td><td>Plan first</td><td>Staff can read the plan before it runs</td></tr>
+<tr><td><strong>Before any money moves</strong></td><td>Check</td><td>Amount must not exceed what was paid</td></tr>
+</table></div>
+
+<h2><span class="mk">10. Explain It Like I'm New</span></h2>
+<p>Think about getting somewhere by car.</p>
+<div class="gfx map"><div><span>The daily drive you never think about</span><i>&darr;</i><b>Fixed path</b></div><div><span>Following signs in a new town</span><i>&darr;</i><b>Step by step</b></div><div><span>Marking the route before you leave</span><i>&darr;</i><b>Plan first</b></div><div><span>Checking you have the tickets before locking the door</span><i>&darr;</i><b>Check</b></div></div>
+<p>A good driver mixes all four, and so does a good agent.</p>
+
+<h2><span class="mk">11. Where the Clouds Fit In</span></h2>
+<p>Each cloud's toolkit lets you write the order yourself, let the model choose, or both.</p>
+<div class="table-wrap clouds"><table>
+<tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr>
+<tr><td><strong>Toolkit</strong></td><td><a href="https://adk.dev/2.0/" target="_blank" rel="noopener">Agent Development Kit (ADK)</a></td><td><a href="https://strandsagents.com/1.x/documentation/docs/user-guide/concepts/multi-agent/multi-agent-patterns" target="_blank" rel="noopener">Strands Agents</a></td><td><a href="https://learn.microsoft.com/agent-framework/workflows/orchestrations" target="_blank" rel="noopener">Microsoft Agent Framework</a></td></tr>
+<tr><td><strong>You set the order</strong></td><td>Graph workflows</td><td>Workflow</td><td>Sequential and concurrent</td></tr>
+<tr><td><strong>Model chooses</strong></td><td>A single agent with tools</td><td>A single agent with tools</td><td>A single agent with tools</td></tr>
+<tr><td><strong>Several agents</strong></td><td>Collaborative workflows</td><td>Graph, Swarm</td><td>Handoff, group chat, Magentic</td></tr>
+</table></div>
+<p>If an older ADK tutorial uses SequentialAgent or LoopAgent, note that ADK now marks these as deprecated in favour of graph workflows.</p>
+
+<h2><span class="mk">12. Summary Table</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Pattern</th><th>Good for</th><th>Weak at</th><th>Relative cost</th></tr>
+<tr><td><strong>Fixed path</strong></td><td>Routine jobs</td><td>Surprises</td><td>Low</td></tr>
+<tr><td><strong>Step by step</strong></td><td>Unknown route</td><td>Wandering, repeating</td><td>Grows with each turn</td></tr>
+<tr><td><strong>Plan first</strong></td><td>Long jobs with clear parts</td><td>Stale plans</td><td>Medium</td></tr>
+<tr><td><strong>Check and fix</strong></td><td>Costly mistakes</td><td>Weak checks prove little</td><td>Extra, per retry</td></tr>
+</table></div>
+
+<h2><span class="mk">13. Key Takeaways</span></h2>
+<ul>
+<li>Choose by who should pick the next step, and when.</li>
+<li>Use a fixed path when you can draw the steps in advance.</li>
+<li>A plan needs a way to change when a step fails.</li>
+<li>A check is only as good as the evidence it has.</li>
+<li>Put a limit on every loop and every retry.</li>
+</ul>
+
+<h2><span class="mk">What Is Next?</span></h2>
+<p>Every turn, plan and retry adds text the model must read again. What should stay, what should go, and what should the agent remember next week? Lesson 5 looks at context.</p>
+
+<hr class="section-divider">
+<h2><span class="mk">Sources</span></h2>
+<ul>
+<li><a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">ReAct: Synergizing Reasoning and Acting in Language Models</a>, Yao and others.</li>
+<li><a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">Building effective agents</a>, Anthropic. A good read on keeping designs simple.</li>
+<li><a href="https://arxiv.org/abs/2310.01798" target="_blank" rel="noopener">Large Language Models Cannot Self-Correct Reasoning Yet</a>, Huang and others.</li>
+<li><a href="https://adk.dev/graphs/" target="_blank" rel="noopener">Graph workflows</a>, Agent Development Kit docs.</li>
+</ul>
+<div class="lesson-nav"><a href="../tools/">&larr; Lesson 3</a><span>Next: Managing Context (coming soon)</span></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var P=[['Fixed path',[['code','Check Olive House at 7'],['code','Olive House is full. No route for that'],['model','Reply: "Sorry, no table."']],'Stops early. Cheap, but the evening is not booked.'],
+   ['Step by step',[['model','Check Olive House'],['code','Full'],['model','Try Basil Lane'],['code','4 seats at 7'],['model','Find a film after 8:30'],['code','9:00 and 9:45'],['model','Pick 9:00 and reply']],'Gets through, but nothing tested the budget: $104.'],
+   ['Plan first',[['model','Plan: table, film, cost, confirm'],['code','Olive House is full'],['model','Redo the plan from here: Basil Lane'],['code','Table, film at 9:00, cost $104'],['you','Asks you to confirm $104']],'Recovers, and you can see the cost before anything is booked.'],
+   ['With a check',[['model','Draft: Basil Lane, film at 9:00'],['check','Code: $104 is over $100'],['model','Swap to the 9:45 film'],['check','Code: $96, within budget'],['you','Asks you to confirm']],'Meets the budget, because a fact was tested.']];
+  $('pats').innerHTML=P.map(function(p,k){return '<button data-k="'+k+'">'+p[0]+'</button>'}).join('');
+  function pick(k){[].forEach.call($('pats').children,function(b,j){b.setAttribute('aria-pressed',j===k)});
+    $('tl').innerHTML=P[k][1].map(function(s){return '<li class="'+s[0]+'"><b>'+s[0]+'</b><span>'+s[1]+'</span></li>'}).join(''); $('verdict').textContent=P[k][2]}
+  $('pats').onclick=function(e){if(e.target.dataset.k)pick(+e.target.dataset.k)}; pick(0);
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>
