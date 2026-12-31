@@ -58,11 +58,8 @@
 </div>
 
 <h2><span class="mk">Introduction</span></h2>
-<ul>
-<li>You ask a chatbot for a dinner table. It names restaurants. <strong>You make the calls.</strong></li>
-<li>You ask an agent. <strong>It makes the calls</strong> and returns with: "Basil Lane has a table at 7. Shall I book it?"</li>
-</ul>
-<p>Running example: a table for four, Friday at 7.</p>
+<p>Say you want dinner with three friends on Friday. You ask a chatbot for a table, and it names a few restaurants. Nice. But guess who still has to make the calls? <strong>You.</strong></p>
+<p>Now imagine asking an agent. <strong>It makes the calls</strong> and comes back with: "Basil Lane has a table at 7. Shall I book it?" We'll use this one dinner all the way through.</p>
 
 <h2><span class="mk">1. What Is an AI Agent?</span></h2>
 <p><mark>An AI agent is software that works towards a goal you give it, and chooses its own steps along the way.</mark></p>
@@ -72,13 +69,14 @@
 <li>It stops when the job is done, it needs you, or it hits a limit.</li>
 </ul>
 <h3>Why a model alone is not enough</h3>
+<p>You might ask: can't the model just tell me? Not this one.</p>
 <ul>
 <li>A model learns from data that ends at a certain date.</li>
 <li>It cannot know if Olive House is full tonight. Without checking, any answer is a guess.</li>
 <li>A tool fetches the real answer.</li>
 </ul>
 <h3>What it can do</h3>
-<p>Only what you connect it to. Common actions:</p>
+<p>So what can it actually do? Only what you connect it to. Here are the common ones:</p>
 <div class="table-wrap"><table>
 <tr><th>Action</th><th>At our dinner</th></tr>
 <tr><td>Search online</td><td>Find places open on Friday</td></tr>
@@ -90,6 +88,7 @@
 </table></div>
 <p><strong>Rule:</strong> looking things up is usually low risk. Booking, paying or messaging someone needs your yes.</p>
 <h3>An easy way to picture it</h3>
+<p>Think of two friends you might ask for help.</p>
 <ul>
 <li><strong>Chatbot:</strong> a friend who gives you two restaurant names.</li>
 <li><strong>Agent:</strong> a friend who picks up the phone.</li>
@@ -111,7 +110,7 @@
 <li><strong>Code written in advance:</strong> workflow.</li>
 <li><strong>The model, from the last result:</strong> agent.</li>
 </ul>
-<p>One product can be both. ChatGPT acts as an agent when it searches, reads, and decides what to search next.</p>
+<p>So which one is ChatGPT? It can be both. ChatGPT acts as an agent when it searches, reads, and decides what to search next.</p>
 <div class="fig">
   <div class="fig-title">Find a table for four on Friday</div>
   <p class="fig-note">Press Play and compare. This is a scripted example.</p>
@@ -126,7 +125,7 @@
 <li><strong>Act:</strong> your code runs it.</li>
 <li><strong>Observe:</strong> the result goes back to the model.</li>
 </ol>
-<p>Repeat until it finishes or asks you.</p>
+<p>Then round it goes again, until it finishes or needs you. That is the whole trick.</p>
 <p><strong>Name to know: ReAct</strong> (reason + act). The model reasons about what to do, acts, reads the result, and reasons again.</p>
 <p><strong>Guess first:</strong> if Olive House has 8:30 free, where will the agent stop? Then play that evening.</p>
 <div class="fig">
@@ -180,7 +179,7 @@
 <p><mark>Start with a strong model, then try a cheaper one on the same test requests.</mark> Keep the cheaper one if it still passes.</p>
 
 <h2><span class="mk">6. From Simple to Advanced</span></h2>
-<p><mark>Use the lowest step that does the job.</mark> Each step up usually costs more and is harder to debug.</p>
+<p>Do you need the fanciest version? Usually not. <mark>Use the lowest step that does the job.</mark> Each step up usually costs more and is harder to debug.</p>
 <div class="fig">
   <div class="fig-title">The same dinner, six ways</div>
   <p class="fig-note">Tap a step. Blue shows what the system has at that step.</p>
@@ -190,7 +189,7 @@
 </div>
 
 <h2><span class="mk">7. A Small Agent in Python</span></h2>
-<p>Now put the four parts together for our dinner.</p>
+<p>Enough talk, let's build it. Here are the four parts, working on our dinner.</p>
 <ul>
 <li><code>decide</code>: stands in for the model</li>
 <li><code>check_table</code>: tool</li>
@@ -237,6 +236,7 @@
 <div class="tip-box"><strong>Note:</strong> as written, this is a workflow, because code picks the next step. Replace <code>decide</code> with a model call and it becomes an agent.</div>
 
 <h2><span class="mk">8. When to Use an Agent, and When Not To</span></h2>
+<p>Before you build one, be honest: do you really need it?</p>
 <h3>Do I need an agent?</h3>
 <div class="flow">
   <div class="q">Does it need fresh facts or an action?</div><div class="no"><b>No:</b> one question and reply is enough</div>
@@ -254,6 +254,7 @@
 <tr><td>Mistakes can be caught or undone</td><td>Mistakes are costly and unchecked</td></tr>
 </table></div>
 <h3>Errors add up</h3>
+<p>95% sounds great, right? Watch what happens over a longer run.</p>
 <p>At 95% per step, 3 steps all go right about 86 times in 100. Guess the number for 10 steps, then move the second slider. This simple sum assumes no mistake gets fixed.</p>
 <div class="fig">
   <div class="fig-title">How many runs get every step right?</div>
@@ -265,6 +266,7 @@
 <p>Ten steps drop to about 60. So keep runs short, and check before anything hard to undo.</p>
 
 <h2><span class="mk">9. Real-World Examples</span></h2>
+<p>Forget dinner for a minute. Would you use an agent for these?</p>
 <div class="table-wrap"><table>
 <tr><th>Job</th><th>What changes the next step</th><th>Use</th></tr>
 <tr><td><strong>School:</strong> find a cover teacher</td><td>Someone says no, so ask the next person</td><td>Agent</td></tr>
@@ -274,7 +276,7 @@
 
 <h2><span class="mk">10. Explain It Like I'm New</span></h2>
 <p>Maya needs a cake with no nuts. Her brother says, "Try Mill Road." Her aunt goes there, finds it shut, tries two more bakeries, and calls: "Found one. Shall I pay?"</p>
-<p>The brother is a chatbot. The aunt is an agent.</p>
+<p>See the difference? Her brother is the chatbot. Her aunt is the agent.</p>
 
 <h2><span class="mk">11. Where Google Cloud Fits In</span></h2>
 <ul>
