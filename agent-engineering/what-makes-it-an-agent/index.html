@@ -39,6 +39,51 @@
   .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
   .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
   .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
   .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
   .has span.y{background:#2563eb;color:#fff}
   .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
@@ -64,18 +109,12 @@
 <h2><span class="mk">1. What Is an AI Agent?</span></h2>
 <p><mark>An AI agent is software where a language model decides what to do, and tools carry it out.</mark></p>
 <p>Depending on the tools you give it, an agent can:</p>
-<ul>
-<li>Search the web</li>
-<li>Look up records in a database</li>
-<li>Talk to other services through their APIs</li>
-<li>Open, read and save files</li>
-<li>Send emails and messages</li>
-<li>Run code</li>
-</ul>
+<div class="gfx tiles "><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg><span>Search the web</span></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><span>Look up a database</span></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></svg><span>Call other services (APIs)</span></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/></svg><span>Read and save files</span></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/></svg><span>Send messages</span></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span>Run code</span></div></div>
 <p>What sets it apart is that <strong>you give it the goal, not the steps</strong>. You say "get us a table". The agent decides which restaurant to check first, sees that it is full, picks the next one, and keeps going until it has a table or has to ask you.</p>
 <h3>An easy way to picture it</h3>
 <p>Think of a good personal assistant. Ask for a table and they don't hand you a list of restaurants. They ring around, note who is full, and come back when there is a real decision for you: "Basil Lane at 7. Shall I book it?"</p>
-<p>Your assistant needs know-how, a phone and a habit of following up. In an agent those are the model, the tools and the orchestration layer.</p>
+<p>Your assistant needs three things, and so does an agent.</p>
+<div class="gfx map"><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11c1 1 1 2 1 4h4c0-2 0-3 1-4a6 6 0 0 0-3-11z"/></svg><span>Know-how</span><i>&darr;</i><b>Model</b></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2z"/></svg><span>A phone</span><i>&darr;</i><b>Tools</b></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L4 8M4 3v5h5M4 13a8 8 0 0 0 14 5l2-2M20 21v-5h-5"/></svg><span>Follows up</span><i>&darr;</i><b>Orchestration</b></div></div>
 
 <h2><span class="mk">2. Chatbot vs. Agent</span></h2>
 <div class="table-wrap"><table>
@@ -87,7 +126,8 @@
 <tr><td><strong>Who decides next</strong></td><td>You</td><td>The model, within your limits</td></tr>
 <tr><td><strong>When something fails</strong></td><td>You notice and ask again</td><td>It notices and tries another way</td></tr>
 </table></div>
-<p>A simple way to hold it in your head: <mark>a chatbot is a model. An agent is a model with tools and a loop around it.</mark></p>
+<p>A simple way to hold it in your head:</p>
+<div class="gfx eq"><div><em>Chatbot</em><p><b>Model</b></p></div><div class="ag"><em>Agent</em><p><b>Model</b> <u>+</u> <b>Tools</b> <u>+</u> <b>Loop</b></p></div></div>
 <p>Real products blur this. A chat app that searches, reads the results and then searches again is behaving as an agent.</p>
 <h3>A concrete example</h3>
 <p>Ask both for a table. The chatbot can only draw on what it learned in training, so it names places and leaves the calls to you. It cannot know who is full tonight. The agent checks each one, and moves on when the answer is no.</p>
@@ -114,54 +154,33 @@
 
 <h3>2. Tools (the hands)</h3>
 <p>These connect the model to the outside world. Take them away and you are back to a chatbot. They fall into three groups:</p>
-<ul>
-<li><strong>Find out:</strong> search for restaurants, check free seats, read your calendar</li>
-<li><strong>Do:</strong> make a booking, email your friends, pay a deposit</li>
-<li><strong>Work out:</strong> split the bill, convert a time zone, run code</li>
-</ul>
+<div class="gfx cards"><div class=""><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg><h4>Find out</h4><p>Search restaurants, check seats, read your calendar</p><small>Low risk</small></div><div class="warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/></svg><h4>Do</h4><p>Book, email friends, pay a deposit</p><small>Ask first</small></div><div class=""><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><h4>Work out</h4><p>Split the bill, convert a time zone, run code</p><small>Low risk</small></div></div>
 <p>A tool is usually a function with a name, a description and a list of inputs:</p>
-<pre><code>name: check_table
-description: Free seats at one
-             place and time
-inputs: place (text), time (text)</code></pre>
+<div class="gfx tool"><div class="hd"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></svg><b>check_table</b><span>a tool</span></div><dl><dt>Description</dt><dd>Free seats at one place and time</dd><dt>Inputs</dt><dd><span>place : text</span><span>time : text</span></dd></dl></div>
 <p>The model picks tools by reading these. Write a vague description and it will pick the wrong one. <strong>Find out</strong> tools are usually low risk. <strong>Do</strong> tools change things, so ask the person first.</p>
 
 <h3>3. Orchestration layer (the manager)</h3>
 <p>You write this part in code. It passes messages between the model and the tools, and looks after:</p>
-<ul>
-<li><strong>The loop:</strong> decide, act, observe, repeat</li>
-<li><strong>State:</strong> what has been tried, and what the model needs to see next</li>
-<li><strong>Errors:</strong> what to do when the booking site does not respond</li>
-<li><strong>Stopping:</strong> when to finish, and the most steps allowed</li>
-<li><strong>Guardrails:</strong> rules it cannot break, such as "never pay without a yes"</li>
-</ul>
+<div class="gfx duty"><div><b>Loop</b><span>Decide, act, observe, repeat</span></div><div><b>State</b><span>What was tried, and what the model sees next</span></div><div><b>Errors</b><span>What to do if the booking site is down</span></div><div><b>Stopping</b><span>When to finish, and the step limit</span></div><div><b>Guardrails</b><span>Never pay without a yes</span></div></div>
 <p>At its simplest, the loop looks like this:</p>
-<pre><code>1. Take the goal
-2. Send it to the model,
-   with the list of tools
-3. The model asks for either:
-   an answer   -&gt; show it, stop
-   a tool call -&gt; run it, save
-                  the result,
-                  go back to 2</code></pre>
+<div class="gfx steps">
+<div class="n"><i>1</i>Take the goal</div><u>&darr;</u>
+<div class="n"><i>2</i>Send the goal and the tool list to the model</div><u>&darr;</u>
+<div class="n q"><i>3</i>What does the model ask for?</div>
+<div class="fork"><div><em>An answer</em><u>&darr;</u><div class="n end">Show it and stop</div></div><div><em>A tool call</em><u>&darr;</u><div class="n act">Run it, save the result</div><small>&#8635; back to step 2</small></div></div>
+</div>
 <p>You will often hear this called a <strong>ReAct loop</strong>, short for reasoning plus acting.</p>
 
 <h3>How the three parts fit</h3>
-<pre><code>       "Table for four"
-              |
-              v
-+---- Orchestration layer ----+
-|                             |
-|      Model  (brain)         |
-|       |             ^       |
-|  tool |             | tool  |
-|  call v             | result|
-|      Tools  (hands)         |
-|                             |
-+-----------------------------+
-              |
-              v
-       Answer for you</code></pre>
+<div class="gfx arch">
+<div class="io">"Table for four"</div><u>&darr;</u>
+<div class="layer"><em>Orchestration layer</em>
+<div class="box"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11c1 1 1 2 1 4h4c0-2 0-3 1-4a6 6 0 0 0-3-11z"/></svg><b>Model</b><span>the brain</span></div>
+<div class="wires"><div><span>&darr;</span>tool call</div><div><span class="up">&uarr;</span>result</div></div>
+<div class="box"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><b>Tools</b><span>the hands</span></div>
+</div>
+<u>&darr;</u><div class="io out">"Basil Lane at 7. Shall I book it?"</div>
+</div>
 
 <h2><span class="mk">4. How the Agent Loop Runs</span></h2>
 <p>Here is that loop on our dinner. Play the first evening, then guess how the second will end before you play it.</p>
@@ -263,35 +282,23 @@ inputs: place (text), time (text)</code></pre>
 
 <h2><span class="mk">8. Real-World Examples</span></h2>
 <h3>Finding a cover teacher</h3>
-<ul>
-<li><strong>Goal:</strong> fill a class when a teacher is off sick</li>
-<li><strong>Steps:</strong> check who is free, message the best fit, ask the next person if they say no, send the new timetable to the office</li>
-<li><strong>Level:</strong> finishes the job</li>
-</ul>
+<div class="gfx chain"><p><em>Goal</em>Fill a class when a teacher is off sick</p><ol><li>Check who is free</li><li>Message the best fit</li><li>They say no? Ask the next</li><li>Send the new timetable</li></ol><p class="lv">Level: finishes the job</p></div>
 <h3>Fixing a test that fails only sometimes</h3>
-<ul>
-<li><strong>Goal:</strong> find out why it fails</li>
-<li><strong>Steps:</strong> run it 20 times, notice all three failures happened just after midnight UTC, read the date code, find two time zones mixed up, propose a fix for review</li>
-<li><strong>Level:</strong> plans ahead</li>
-</ul>
+<div class="gfx chain"><p><em>Goal</em>Find out why it fails</p><ol><li>Run it 20 times</li><li>All 3 failures: just after midnight UTC</li><li>Read the date code</li><li>Two time zones mixed up</li><li>Propose a fix for review</li></ol><p class="lv">Level: plans ahead</p></div>
 <h3>The weekly shopping order</h3>
-<ul>
-<li><strong>Goal:</strong> the same ten items every Sunday</li>
-<li><strong>Steps:</strong> identical each time</li>
-<li><strong>Level:</strong> no agent needed. A saved basket does it.</li>
-</ul>
+<div class="gfx chain"><p><em>Goal</em>The same ten items every Sunday</p><ol><li>Open the saved basket</li><li>Order</li></ol><p class="lv">Level: no agent needed</p></div>
 
 <h2><span class="mk">9. Explain It Like I'm New</span></h2>
-<p>A chatbot is like asking your brother where to buy a cake with no nuts. He says "Try Mill Road" from the sofa.</p>
-<p>An agent is like asking your aunt. She goes there, finds it shut, tries two more bakeries, and rings you: "Found one. Shall I pay?"</p>
+<div class="gfx eli"><div><h4>Chatbot: your brother</h4><p>"Where can I get a cake with no nuts?"</p><p class="r">"Try Mill Road." He stays on the sofa.</p></div>
+<div class="ag"><h4>Agent: your aunt</h4><p>Goes to Mill Road. Shut.</p><p>Tries two more bakeries.</p><p class="r">Rings you: "Found one. Shall I pay?"</p></div></div>
 <p>Both may know the same bakeries. The difference is that your aunt can go and check.</p>
 
 <h2><span class="mk">10. Where Google Cloud Fits In</span></h2>
-<ul>
-<li><strong>Gemini</strong> is the model, the brain.</li>
-<li><strong><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit (ADK)</a></strong> is an open-source kit for writing agents in code, so you don't build the loop by hand.</li>
-<li><strong><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a></strong> (formerly Vertex AI) hosts and runs the agent for you.</li>
-</ul>
+<div class="gfx stack">
+<div><em>Build</em><b><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit (ADK)</a></b><span>Open-source kit for writing the loop and tools in code</span></div>
+<div><em>Think</em><b>Gemini</b><span>The model, the brain</span></div>
+<div><em>Run</em><b><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a></b><span>Hosts the agent for you (formerly Vertex AI)</span></div>
+</div>
 <p>We use all three later in the course.</p>
 
 <h2><span class="mk">11. Summary Table</span></h2>
