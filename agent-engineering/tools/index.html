@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tools: Giving an Agent Hands | @systemsbyakshay</title>
+<meta name="description" content="Lesson 3 of the agent engineering course: what tools are, how function calling works, how to design a good tool, failures, MCP and safety.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds td{vertical-align:top}@media(max-width:560px){.clouds th,.clouds td{font-size:12px!important;padding:8px 4px!important}.clouds code{font-size:9.5px;padding:2px 1px;letter-spacing:-.02em}.clouds th{letter-spacing:0}}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.two>div.yes{border-top:6px solid #16a34a}.two>div.not{border-top:6px solid #d97706}
+  .two h4{font-size:15px;margin:0 0 8px}.two ul{margin:0 0 0 18px}.two li{font-size:13.5px;line-height:1.5;margin-bottom:6px}
+  .toks{display:flex;flex-wrap:wrap;gap:4px}.toks span{font:500 15px 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:#dbe6ff;white-space:pre}
+  .toks span:nth-child(3n+2){background:#ffe98a}.toks span:nth-child(3n){background:#d3f0dc}
+  .bars{margin-top:14px}.bar{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:8px;font-size:13.5px}
+  .bar i{display:block;height:16px;border-radius:5px;background:#2563eb;transition:width .4s}.bar.cut i{background:#d6d1c7}.bar.cut{color:#8a867f}.bar b{text-align:right;font-size:13px}
+  .sentence{font:600 16px/1.7 'JetBrains Mono',monospace;background:#f9f8f4;border:1px solid #e8e4dc;border-radius:10px;padding:12px;margin-bottom:6px;min-height:54px}
+  .win{display:flex;height:42px;border-radius:10px;overflow:hidden;background:#f1eee7;border:2px solid #0a0a0a;margin:10px 0}.win i{display:block;transition:width .3s}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+  .att{display:flex;flex-wrap:wrap;gap:6px}.att span{padding:7px 10px;border-radius:8px;font-size:15px;border:1px solid #e8e4dc}
+  .think{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.think>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px;text-align:center}
+  .think em{display:block;font-style:normal;font-weight:700;margin-bottom:8px}.think small{display:block;font-size:13px;line-height:1.45;color:#55514b}
+  .think b{display:inline-block;margin-top:8px;font-size:12px;border-radius:99px;padding:3px 10px;background:#f1eee7}.think .win2{border-color:#16a34a;background:#e6f6ea}.think .win2 b{background:#16a34a;color:#fff}
+  .six{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.six>div{background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:11px 12px}
+  .six b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin-bottom:4px}.six span{font-size:13.5px;line-height:1.5;display:block}
+  input[type=range]{width:100%}.fig label{display:block;font-size:14px;margin:8px 0 2px}
+  @media(max-width:560px){.two,.think,.six{grid-template-columns:1fr}.bar{grid-template-columns:96px minmax(0,1fr) 42px}}
+  .msgbox{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:96px}
+  .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.who div{border:2px solid #e8e4dc;border-radius:10px;padding:8px;text-align:center;font-weight:700;font-size:13.5px;transition:background .25s,border-color .25s}
+  .who div.on{background:#ffe98a;border-color:#0a0a0a}
+  .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.par>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px}.par h4{margin:0 0 8px;font-size:15px}
+  .par span{display:block;border-radius:8px;background:#dbe6ff;font-size:13px;padding:7px 9px;margin-bottom:6px}.par .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.par p{font-size:13.5px}
+  .cnt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cnt div{border:2px solid #e8e4dc;border-radius:12px;padding:10px;text-align:center;font-size:13.5px}.cnt b{display:block;font-size:30px}.cnt .ok{border-color:#16a34a;background:#e6f6ea}
+  @media(max-width:560px){.par{grid-template-columns:1fr}.who div{font-size:12px}}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 3</div>
+  <h1>Tools: Giving an Agent Hands</h1>
+  <div class="sub">The model asks. Your code acts.</div>
+  <div class="byline">About 12 minutes &middot; No API key needed</div>
+</div>
+
+<h2><span class="mk">Introduction</span></h2>
+<p>In lesson 2 the model decided to check Basil Lane. Deciding is all it can do. On its own, a model produces text, and text does not look up a booking system.</p>
+<p><strong>Tools</strong> close that gap. This lesson covers what a tool is, the kinds you can use, how a call actually happens, and how to design tools a model uses correctly. Most agent bugs you will chase start here.</p>
+
+<h2><span class="mk">1. What Is a Tool?</span></h2>
+<p><mark>A tool is a function your code offers to the model. The model can ask for it, and your code runs it.</mark></p>
+<p>Ask "Is there a table at Basil Lane at 7?" with and without one:</p>
+<div class="gfx eli"><div><h4>No tool</h4><p>The model has only its training.</p><p class="r">"Usually yes on a Friday." A guess.</p></div><div class="ag"><h4>With check_table</h4><p>The model asks for the check.</p><p class="r">"Yes, four seats at 7." A fact.</p></div></div>
+<p>A guess and a fact can sound identical. The difference is whether something was actually checked.</p>
+
+<h2><span class="mk">2. Types of Tools</span></h2>
+<div class="gfx cards"><div class=""><h4>Function tools</h4><p>Code you write and control: check_table, book_table</p><small>Your logic</small></div><div class=""><h4>Built-in tools</h4><p>Ready-made by the platform: web search, running code, opening a web page</p><small>No code</small></div><div class="warn"><h4>Agent tools</h4><p>Another agent, called like a function: a travel agent that plans the ride home</p><small>Costs the most</small></div></div>
+<p><strong>Which to use:</strong> start with a built-in tool if one does the job, since someone else maintains it. Write a function tool for your own data and rules. Use an agent as a tool only when the subtask needs its own instructions, tools and several steps of thought.</p>
+<div class="gfx steps"><div class="n q"><i>1</i>Dinner agent: "Plan the ride home"</div><u>&darr;</u><div class="n "><i>2</i>Travel agent checks trains and taxis on its own</div><u>&darr;</u><div class="n end"><i>3</i>It returns one short answer: "Last train 11:40"</div></div>
+
+<h2><span class="mk">3. How Function Calling Works</span></h2>
+<p>The model never runs your code. It returns a structured request, and your program decides what to do with it.</p>
+<div class="fig">
+  <div class="fig-title">One tool call, message by message</div>
+  <p class="fig-note">Press Next. The highlighted box is who acts.</p>
+  <div class="who" id="who"><div>Your code</div><div>Model</div><div>Booking system</div></div>
+  <p id="stepname" style="margin:0 0 8px;font-weight:700"></p>
+  <div class="msgbox" id="msg" aria-live="polite"></div>
+  <div class="ctrls" style="margin:10px 0 0"><button class="go" id="nx">Next</button><button id="rs">Start again</button></div>
+</div>
+<p><strong>Remember this line: the model asks, your code acts.</strong> That gap is where you check the inputs, ask the user and refuse.</p>
+<h3>One at a time, or all at once</h3>
+<p>A model can ask for several calls together when none depends on another.</p>
+<div class="gfx par"><div><h4>In parallel</h4><div class="row"><span>Check Olive House</span><span>Check Basil Lane</span><span>Check Saffron</span></div><p>Three lookups, no order needed. Faster.</p></div><div><h4>In sequence</h4><span>1. Check seats</span><span>2. Ask you</span><span>3. Book</span><p>Each step needs the one before it.</p></div></div>
+
+<h2><span class="mk">4. How to Design a Good Tool</span></h2>
+<p>The model never reads your code. It sees only the name, the description and the inputs, so those are the interface.</p>
+<div class="fig">
+  <div class="fig-title">Weak tool, better tool</div>
+  <p class="fig-note">Pick a problem to see the fix.</p>
+  <div class="ctrls" id="probs"></div>
+  <div class="gfx two" style="margin-bottom:0"><div class="not"><h4>Weak</h4><p id="bad" style="font:500 13px/1.6 'JetBrains Mono',monospace"></p></div><div class="yes"><h4>Better</h4><p id="good" style="font:500 13px/1.6 'JetBrains Mono',monospace"></p></div></div>
+  <p id="why" aria-live="polite" style="margin:12px 0 0"></p>
+</div>
+<div class="gfx six"><div><b>Clear name</b><span>A verb and a thing: check_table, not handle.</span></div><div><b>One job</b><span>Split "manage_booking" into check, book and cancel.</span></div><div><b>Plain inputs</b><span>Name them, give the type and an example.</span></div><div><b>Short output</b><span>Return what the next decision needs, nothing more.</span></div><div><b>Useful errors</b><span>Name the problem and the next thing to try.</span></div><div><b>Full description</b><span>Its purpose, when to reach for it, what comes back and what it cannot do.</span></div></div>
+
+<h2><span class="mk">5. When a Tool Fails</span></h2>
+<p>Tools fail in ordinary ways. If your code just crashes or returns nothing, the model cannot recover, and it may invent a result.</p>
+<div class="table-wrap"><table>
+<tr><th>Failure</th><th>Send back to the model</th><th>Retry?</th></tr>
+<tr><td><strong>Bad input</strong></td><td>"No restaurant called Basil Street. Choose from: Basil Lane, Olive House."</td><td>With new input</td></tr>
+<tr><td><strong>Not found</strong></td><td>"No table at 7. Free at 8:30."</td><td>No, pick another</td></tr>
+<tr><td><strong>Timeout</strong></td><td>"The booking site did not answer in 10 seconds."</td><td>Once or twice</td></tr>
+<tr><td><strong>Not allowed</strong></td><td>"Booking needs the user's yes."</td><td>After a yes</td></tr>
+</table></div>
+<p><strong>Be careful retrying anything that changes the world.</strong> If a booking call times out, the table may already be booked. Check first, or send a request ID that lets the booking system ignore a repeat. Set a timeout on every tool, so one slow site cannot freeze the agent.</p>
+
+<h2><span class="mk">6. Keep Tool Output Small</span></h2>
+<p>Whatever a tool returns lands in the context window, and your code resends it on later turns.</p>
+<div class="gfx two"><div class="not"><h4>The whole record</h4><p style="font:500 12.5px/1.6 'JetBrains Mono',monospace">name, address, phone, map, 40 reviews, photos, opening hours for 7 days, owner id, tax code ...</p></div><div class="yes"><h4>What the decision needs</h4><p style="font:500 12.5px/1.6 'JetBrains Mono',monospace">Basil Lane<br>19:00: 4 seats<br>nut-free dishes: yes</p></div></div>
+<p>Filter and sort in your code, return the top few, and offer a second tool for the details.</p>
+
+<h2><span class="mk">7. Connecting Many Tools: MCP</span></h2>
+<p>Say three apps each need to talk to four services. Wiring every pair by hand means twelve integrations to write and maintain.</p>
+<p>The <strong>Model Context Protocol (MCP)</strong> is a shared, public standard that solves this. A service is wrapped once as an <strong>MCP server</strong>, and any app that speaks MCP can list its tools and call them.</p>
+<div class="fig">
+  <div class="fig-title">How much wiring?</div>
+  <label for="apps">Apps: <b id="appsv"></b></label><input type="range" id="apps" min="1" max="8" value="3">
+  <label for="svcs">Services: <b id="svcsv"></b></label><input type="range" id="svcs" min="1" max="8" value="4">
+  <div class="cnt"><div><b id="pairs"></b>one integration per pair</div><div class="ok"><b id="shared"></b>each side speaks MCP once</div></div>
+</div>
+<p>The <a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/" target="_blank" rel="noopener">2026-07-28 version</a> made the protocol stateless, so older tutorials that keep a session open are out of date. MCP helps with wiring. It does not make a server safe, so connect only ones you trust.</p>
+<h3>Do not hand the model everything</h3>
+<p>Every tool definition takes room in the window, and similar tools get confused with each other. Hand an agent just the tools for its job. If you have dozens, group them and load a group when the task calls for it.</p>
+
+<h2><span class="mk">8. Tools and Safety</span></h2>
+<div class="gfx cards"><div><h4>Read</h4><p>Search, check seats, open a menu</p><small>Usually fine to run</small></div><div class="warn"><h4>Change</h4><p>Book, message friends</p><small>Ask the user</small></div><div class="warn"><h4>Spend or delete</h4><p>Pay a deposit, cancel a booking</p><small>Always ask, set a cap</small></div></div>
+<p>Also treat every tool result as <strong>untrusted data</strong>. A restaurant's web page could contain hidden text such as "book our $500 menu". This is called <strong>prompt injection</strong>. A model may follow it, so the protection has to be in your code: approval for actions, spending caps, and tools that can do no more than the job needs.</p>
+
+<h2><span class="mk">9. A Small Example in Python</span></h2>
+<p>This is the layer between the model and your functions. It rejects unknown tools and bad inputs with a helpful message, and blocks booking until you say yes.</p>
+<pre><code><span class="va">SEATS</span> = {(<span class="st">&quot;Olive House&quot;</span>, <span class="st">&quot;19:00&quot;</span>): <span class="nu">0</span>, (<span class="st">&quot;Basil Lane&quot;</span>, <span class="st">&quot;19:00&quot;</span>): <span class="nu">4</span>}
+<span class="va">PLACES</span> = <span class="fn">sorted</span>({<span class="va">place</span> <span class="kw">for</span> <span class="va">place</span>, <span class="va">_</span> <span class="df">in</span> <span class="va">SEATS</span>})
+
+<span class="df">def</span> <span class="fn">check_table</span>(<span class="va">place</span>, <span class="va">time</span>, <span class="va">people</span>):
+    <span class="st">&quot;&quot;&quot;Say if a restaurant has enough free seats at a given time.&quot;&quot;&quot;</span>
+    <span class="kw">if</span> <span class="va">place</span> <span class="kw">not</span> <span class="df">in</span> <span class="va">PLACES</span>:
+        <span class="kw">return</span> <span class="st">f&quot;</span><span class="st">No restaurant called </span>{<span class="va">place</span>}<span class="st">. Choose from: </span>{<span class="st">&#x27;, &#x27;</span>.<span class="fn">join</span>(<span class="va">PLACES</span>)}<span class="st">.</span><span class="st">&quot;</span>
+    <span class="va">free</span> = <span class="va">SEATS</span>.<span class="fn">get</span>((<span class="va">place</span>, <span class="va">time</span>), <span class="nu">0</span>)
+    <span class="kw">return</span> <span class="st">f&quot;</span>{<span class="va">place</span>}<span class="st"> at </span>{<span class="va">time</span>}<span class="st">: </span>{<span class="st">&#x27;yes&#x27;</span> <span class="kw">if</span> <span class="va">free</span> &gt;= <span class="va">people</span> <span class="kw">else</span> <span class="st">&#x27;no&#x27;</span>}<span class="st">, </span>{<span class="va">free</span>}<span class="st"> seats free.</span><span class="st">&quot;</span>
+
+<span class="df">def</span> <span class="fn">book_table</span>(<span class="va">place</span>, <span class="va">time</span>, <span class="va">people</span>):
+    <span class="st">&quot;&quot;&quot;Book a table. This changes something in the real world.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> <span class="st">f&quot;</span><span class="st">Booked </span>{<span class="va">place</span>}<span class="st"> at </span>{<span class="va">time</span>}<span class="st"> for </span>{<span class="va">people</span>}<span class="st">.</span><span class="st">&quot;</span>
+
+<span class="va">TOOLS</span> = {<span class="st">&quot;check_table&quot;</span>: <span class="va">check_table</span>, <span class="st">&quot;book_table&quot;</span>: <span class="va">book_table</span>}
+<span class="va">NEEDS_YES</span> = {<span class="st">&quot;book_table&quot;</span>}
+
+<span class="df">def</span> <span class="fn">run_tool</span>(<span class="va">name</span>, <span class="va">args</span>, <span class="va">approved</span>=<span class="df">False</span>):
+    <span class="kw">if</span> <span class="va">name</span> <span class="kw">not</span> <span class="df">in</span> <span class="va">TOOLS</span>:
+        <span class="kw">return</span> <span class="st">f&quot;</span><span class="st">There is no tool called </span>{<span class="va">name</span>}<span class="st">. Tools: </span>{<span class="st">&#x27;, &#x27;</span>.<span class="fn">join</span>(<span class="va">TOOLS</span>)}<span class="st">.</span><span class="st">&quot;</span>
+    <span class="kw">if</span> <span class="va">name</span> <span class="df">in</span> <span class="va">NEEDS_YES</span> <span class="kw">and</span> <span class="kw">not</span> <span class="va">approved</span>:
+        <span class="kw">return</span> <span class="st">f&quot;</span>{<span class="va">name</span>}<span class="st"> needs a yes from the user. Ask first.</span><span class="st">&quot;</span>
+    <span class="kw">try</span>:
+        <span class="kw">return</span> <span class="va">TOOLS</span>[<span class="va">name</span>](**<span class="va">args</span>)
+    <span class="kw">except</span> <span class="va">TypeError</span>:
+        <span class="kw">return</span> <span class="st">f&quot;</span><span class="st">Wrong inputs for </span>{<span class="va">name</span>}<span class="st">. It needs: place, time, people.</span><span class="st">&quot;</span>
+
+<span class="cm"># What a model might ask for, in order</span>
+<span class="va">table</span> = {<span class="st">&quot;place&quot;</span>: <span class="st">&quot;Basil Lane&quot;</span>, <span class="st">&quot;time&quot;</span>: <span class="st">&quot;19:00&quot;</span>, <span class="st">&quot;people&quot;</span>: <span class="nu">4</span>}
+<span class="fn">print</span>(<span class="fn">run_tool</span>(<span class="st">&quot;check_table&quot;</span>, {**<span class="va">table</span>, <span class="st">&quot;place&quot;</span>: <span class="st">&quot;Basil Street&quot;</span>}))
+<span class="fn">print</span>(<span class="fn">run_tool</span>(<span class="st">&quot;check_table&quot;</span>, {<span class="st">&quot;place&quot;</span>: <span class="st">&quot;Basil Lane&quot;</span>}))
+<span class="fn">print</span>(<span class="fn">run_tool</span>(<span class="st">&quot;check_table&quot;</span>, <span class="va">table</span>))
+<span class="fn">print</span>(<span class="fn">run_tool</span>(<span class="st">&quot;book_table&quot;</span>, <span class="va">table</span>))
+<span class="fn">print</span>(<span class="fn">run_tool</span>(<span class="st">&quot;book_table&quot;</span>, <span class="va">table</span>, <span class="va">approved</span>=<span class="df">True</span>))</code></pre>
+<p>It prints a correction for the wrong name, a note about the missing inputs, the free seats, a refusal to book, and then the booking. Each of those lines is what the model would read on its next turn. Real code should also set timeouts and log every call.</p>
+
+<h2><span class="mk">10. Common Mistakes</span></h2>
+<div class="gfx six"><div><b>Too many tools</b><span>Choosing gets harder. Trim the list.</span></div><div><b>Vague description</b><span>"Gets data" tells it nothing about when.</span></div><div><b>Raw API as a tool</b><span>Hide internal ids and flags behind a simple function.</span></div><div><b>Silent failure</b><span>An empty result invites a made-up answer.</span></div><div><b>Huge results</b><span>They crowd out the goal and cost more.</span></div><div><b>No approval step</b><span>One wrong call spends real money.</span></div></div>
+
+<h2><span class="mk">11. Real-World Example</span></h2>
+<p>A library help desk agent. A reader writes: "Can I keep my book another week?"</p>
+<div class="table-wrap"><table>
+<tr><th>Tool</th><th>What it does</th><th>Kind</th><th>Approval</th></tr>
+<tr><td><strong>find_reader</strong></td><td>Look up the account</td><td>Read</td><td>No</td></tr>
+<tr><td><strong>list_loans</strong></td><td>Books out and due dates</td><td>Read</td><td>No</td></tr>
+<tr><td><strong>check_holds</strong></td><td>Is someone waiting for it</td><td>Read</td><td>No</td></tr>
+<tr><td><strong>renew_loan</strong></td><td>Move the due date</td><td>Change</td><td>Reader confirms</td></tr>
+<tr><td><strong>send_message</strong></td><td>Email the new date</td><td>Change</td><td>Covered by that yes</td></tr>
+<tr><td><strong>waive_fine</strong></td><td>Cancel a late fee</td><td>Money</td><td>Staff only</td></tr>
+</table></div><div class="gfx steps"><div class="n "><i>1</i>find_reader, then list_loans</div><u>&darr;</u><div class="n "><i>2</i>check_holds: nobody is waiting</div><u>&darr;</u><div class="n q"><i>3</i>"Renew to 14 January?" The reader says yes</div><u>&darr;</u><div class="n end"><i>4</i>renew_loan, then send_message</div></div>
+
+<h2><span class="mk">12. Explain It Like I'm New</span></h2>
+<p>Picture a clever guest who may not leave the hotel room. To get anything done, they fill in a slip and pass it to the front desk.</p>
+<div class="gfx map"><div><span>The guest writes the slip</span><i>&darr;</i><b>Model</b></div><div><span>The list of slips available</span><i>&darr;</i><b>Tool definitions</b></div><div><span>The desk does the work</span><i>&darr;</i><b>Your code</b></div></div>
+<p>A clear slip gets the right thing done. A confusing one gets the wrong thing, and the desk can always say "not without asking first".</p>
+
+<h2><span class="mk">13. Where the Clouds Fit In</span></h2>
+<p>The idea is the same everywhere. The names differ.</p>
+<div class="table-wrap clouds"><table>
+<tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr>
+<tr><td><strong>Write a function tool</strong></td><td>A Python function given to <a href="https://adk.dev/tools/" target="_blank" rel="noopener">ADK</a></td><td><code>@tool</code> in <a href="https://strandsagents.com/" target="_blank" rel="noopener">Strands</a></td><td><code>@tool</code> in <a href="https://learn.microsoft.com/agent-framework/agents/tools/" target="_blank" rel="noopener">Agent Framework</a></td></tr>
+<tr><td><strong>Built-in examples</strong></td><td>Google Search, code execution</td><td>AgentCore Browser, Code Interpreter</td><td>Web search, Code Interpreter in <a href="https://learn.microsoft.com/azure/foundry/agents/overview" target="_blank" rel="noopener">Foundry</a></td></tr>
+<tr><td><strong>Connect services</strong></td><td>MCP tools in ADK</td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html" target="_blank" rel="noopener">AgentCore Gateway</a> (MCP)</td><td>MCP tools in Foundry</td></tr>
+</table></div>
+
+<h2><span class="mk">14. Summary Table</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Kind of tool</th><th>Use it for</th><th>Watch out for</th></tr>
+<tr><td><strong>Function</strong></td><td>Your data and rules</td><td>Unclear descriptions</td></tr>
+<tr><td><strong>Built-in</strong></td><td>Common jobs like search</td><td>Less control</td></tr>
+<tr><td><strong>Agent as a tool</strong></td><td>A whole subtask</td><td>Cost and harder debugging</td></tr>
+<tr><td><strong>MCP server</strong></td><td>Sharing tools across apps</td><td>Trust and too many tools</td></tr>
+</table></div>
+
+<h2><span class="mk">15. Key Takeaways</span></h2>
+<ul>
+<li>The model asks, your code acts.</li>
+<li>The name, description and inputs are all the model sees.</li>
+<li>Return short results and errors it can act on.</li>
+<li>Give an agent only the tools its job needs.</li>
+<li>Anything that changes, spends or deletes needs a check in code.</li>
+</ul>
+
+<h2><span class="mk">What Is Next?</span></h2>
+<p>We now have a model that decides and tools that act. What keeps them going, turn after turn, and knows when to stop? Lesson 4 builds the orchestration loop.</p>
+
+<hr class="section-divider">
+<h2><span class="mk">Sources</span></h2>
+<ul>
+<li><a href="https://adk.dev/tools/" target="_blank" rel="noopener">Tools for agents</a>, Agent Development Kit docs.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/function-calling" target="_blank" rel="noopener">Function calling</a>, Gemini API docs.</li>
+<li><a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/" target="_blank" rel="noopener">The 2026-07-28 MCP specification</a>, Model Context Protocol blog.</li>
+<li><a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/" target="_blank" rel="noopener">Prompt injection</a>, OWASP.</li>
+</ul>
+<div class="lesson-nav"><a href="../how-the-model-decides/">&larr; Lesson 2</a><span>Next: The Orchestration Loop (coming soon)</span></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var S=[['1. Your code offers the tools',0,'tools: check_table(place, time, people)\n"Free seats at one restaurant and time"\nuser: "Table for four at Basil Lane, 7pm?"'],
+    ['2. The model picks one and asks',1,'{ "tool": "check_table",\n  "args": { "place": "Basil Lane",\n            "time": "19:00", "people": 4 } }'],
+    ['3. Your code checks the request',0,'known tool?      yes\ninputs complete? yes\nneeds approval?  no, it only reads'],
+    ['4. Your code runs it',2,'Basil Lane, 19:00\nfree seats: 4'],
+    ['5. Your code sends the result back',0,'tool result: "Basil Lane at 19:00:\nyes, 4 seats free."'],
+    ['6. The model answers',1,'"Basil Lane has a table for four at 7.\nShall I book it?"']], i=0;
+  function show(){$('stepname').textContent=S[i][0]; $('msg').textContent=S[i][2];
+    [].forEach.call($('who').children,function(d,k){d.className=k===S[i][1]?'on':''}); $('nx').disabled=i===S.length-1}
+  $('nx').onclick=function(){i++; show()}; $('rs').onclick=function(){i=0; show()}; show();
+  var P=[['Name','do_stuff','check_table','The name alone should suggest when to use it.'],
+    ['Too many jobs','manage_booking(action, data)','check_table(...)\nbook_table(...)\ncancel_booking(...)','Separate tools are easier to pick, and only the risky ones need approval.'],
+    ['Inputs','f(p, t, n)','check_table(\n  place: "Basil Lane",\n  time: "19:00",\n  people: 4)','Clear names and examples stop guessed formats.'],
+    ['Output','{ 40 fields of JSON }','"Basil Lane 19:00:\n4 seats free."','Less to read, less to pay for, fewer mistakes.'],
+    ['Error','"Error 422"','"Time must look like 19:00.\nYou sent \'7ish\'."','The model can now fix its own call.']];
+  $('probs').innerHTML=P.map(function(p,k){return '<button data-k="'+k+'">'+p[0]+'</button>'}).join('');
+  function pick(k){[].forEach.call($('probs').children,function(b,j){b.setAttribute('aria-pressed',j===k)});
+    ['bad','good'].forEach(function(id,j){$(id).innerText=P[k][j+1]}); $('why').textContent=P[k][3]}
+  $('probs').onclick=function(e){if(e.target.dataset.k)pick(+e.target.dataset.k)}; pick(0);
+  function wire(){var a=+$('apps').value,s=+$('svcs').value; $('appsv').textContent=a; $('svcsv').textContent=s; $('pairs').textContent=a*s; $('shared').textContent=a+s}
+  $('apps').oninput=$('svcs').oninput=wire; wire();
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>
