@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planning and Reasoning | @systemsbyakshay</title>
+<meta name="description" content="Lesson 6 of the agent engineering course: breaking a goal into jobs, repairing a plan, ways to think harder, thinking settings and knowing when to stop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds td{vertical-align:top}@media(max-width:560px){.clouds th,.clouds td{font-size:12px!important;padding:8px 4px!important}.clouds code{font-size:9.5px;padding:2px 1px;letter-spacing:-.02em}.clouds th{letter-spacing:0}}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.two>div.yes{border-top:6px solid #16a34a}.two>div.not{border-top:6px solid #d97706}
+  .two h4{font-size:15px;margin:0 0 8px}.two ul{margin:0 0 0 18px}.two li{font-size:13.5px;line-height:1.5;margin-bottom:6px}
+  .toks{display:flex;flex-wrap:wrap;gap:4px}.toks span{font:500 15px 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:#dbe6ff;white-space:pre}
+  .toks span:nth-child(3n+2){background:#ffe98a}.toks span:nth-child(3n){background:#d3f0dc}
+  .bars{margin-top:14px}.bar{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:8px;font-size:13.5px}
+  .bar i{display:block;height:16px;border-radius:5px;background:#2563eb;transition:width .4s}.bar.cut i{background:#d6d1c7}.bar.cut{color:#8a867f}.bar b{text-align:right;font-size:13px}
+  .sentence{font:600 16px/1.7 'JetBrains Mono',monospace;background:#f9f8f4;border:1px solid #e8e4dc;border-radius:10px;padding:12px;margin-bottom:6px;min-height:54px}
+  .win{display:flex;height:42px;border-radius:10px;overflow:hidden;background:#f1eee7;border:2px solid #0a0a0a;margin:10px 0}.win i{display:block;transition:width .3s}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+  .att{display:flex;flex-wrap:wrap;gap:6px}.att span{padding:7px 10px;border-radius:8px;font-size:15px;border:1px solid #e8e4dc}
+  .think{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.think>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px;text-align:center}
+  .think em{display:block;font-style:normal;font-weight:700;margin-bottom:8px}.think small{display:block;font-size:13px;line-height:1.45;color:#55514b}
+  .think b{display:inline-block;margin-top:8px;font-size:12px;border-radius:99px;padding:3px 10px;background:#f1eee7}.think .win2{border-color:#16a34a;background:#e6f6ea}.think .win2 b{background:#16a34a;color:#fff}
+  .six{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.six>div{background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:11px 12px}
+  .six b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin-bottom:4px}.six span{font-size:13.5px;line-height:1.5;display:block}
+  input[type=range]{width:100%}.fig label{display:block;font-size:14px;margin:8px 0 2px}
+  @media(max-width:560px){.two,.think,.six{grid-template-columns:1fr}.bar{grid-template-columns:96px minmax(0,1fr) 42px}}
+  .msgbox{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:96px}
+  .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.who div{border:2px solid #e8e4dc;border-radius:10px;padding:8px;text-align:center;font-weight:700;font-size:13.5px;transition:background .25s,border-color .25s}
+  .who div.on{background:#ffe98a;border-color:#0a0a0a}
+  .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.par>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px}.par h4{margin:0 0 8px;font-size:15px}
+  .par span{display:block;border-radius:8px;background:#dbe6ff;font-size:13px;padding:7px 9px;margin-bottom:6px}.par .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.par p{font-size:13.5px}
+  .cnt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cnt div{border:2px solid #e8e4dc;border-radius:12px;padding:10px;text-align:center;font-size:13.5px}.cnt b{display:block;font-size:30px}.cnt .ok{border-color:#16a34a;background:#e6f6ea}
+  @media(max-width:560px){.par{grid-template-columns:1fr}.who div{font-size:12px}}
+  .gfx.cards:has(>div:nth-child(4)),.gfx.map:has(>div:nth-child(4)){grid-template-columns:1fr 1fr}
+  @media(max-width:560px){.gfx.cards:has(>div:nth-child(4)){grid-template-columns:1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 62px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.code b{background:#eceae4}.tl li.check b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .wbar{display:flex;height:34px;border:2px solid #0a0a0a;border-radius:10px;overflow:hidden;background:#fff;margin:10px 0 4px}
+  .wbar span{display:block;transition:width .3s}.wbar .s0{background:#0a0a0a}.wbar .s1{background:#2563eb}.wbar .s2{background:#ffe98a}.wbar .s3{background:#22a06b}
+  .key{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;margin-bottom:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;border:1px solid #0a0a0a}
+  .ans{border:2px solid #e8e4dc;border-radius:10px;padding:10px;font-size:14px;font-weight:700;background:#fff}.ans.ok{border-color:#22a06b}.ans.no{border-color:#d97706;background:#fff4e2}
+  @media(prefers-reduced-motion:reduce){.wbar span{transition:none}}
+  .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+  .job{border:2px solid #e8e4dc;border-radius:12px;padding:10px;background:#fff;font-size:13.5px;line-height:1.4}.job b{display:block;font-size:14.5px}.job small{color:#6e6a64;display:block}
+  .job em{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:inline-block;margin-top:6px;border-radius:6px;padding:1px 7px;background:#eceae4}
+  .job.ready{border-color:#2563eb}.job.ready em{background:#dbe6ff}.job.done{border-color:#22a06b}.job.done em{background:#d8f0dd}.job.redo{border-color:#d97706;background:#fff4e2}.job.redo em{background:#ffe98a}
+  @media(max-width:560px){.board{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 6</div>
+  <h1>Planning and Reasoning</h1>
+  <div class="sub">What to do, in what order, and how hard to think about it.</div>
+  <div class="byline">About 12 minutes &middot; No API key needed</div>
+</div>
+
+<h2><span class="mk">Introduction</span></h2>
+<p>Sam has a birthday coming. You ask the agent: <strong>"Plan it. Dinner for eight, a cake without nuts, a film after, under $250."</strong></p>
+<p>This is no longer one lookup. The table needs a guest count, the film needs a dinner time, and the invite needs all of it. Lesson 4 showed that an agent can plan first. This lesson is about making that plan good, thinking harder where it helps, and repairing the plan when something falls through.</p>
+
+<h2><span class="mk">1. Reasoning and Planning</span></h2>
+<p><mark>Reasoning is working out what follows from what you know. Planning is deciding which jobs to do, and in what order.</mark></p>
+<div class="gfx two"><div><h4>Reasoning</h4><p>"Eight people, $250, and a film ticket each. So dinner has to stay under about $20 a head, less once you add the cake."</p></div><div class="yes"><h4>Planning</h4><p>"First confirm who is coming. Then book the table and order the cake. Then the film."</p></div></div>
+<p>They feed each other. A plan made without the sum above may pick a restaurant you cannot afford.</p>
+
+<h2><span class="mk">2. Break the Job Down</span></h2>
+<p>A big goal is hard to act on. Split it until each piece is something one tool call or one short answer can finish. For each piece, write down three things:</p>
+<div class="gfx cards"><div class=""><h4>What it needs first</h4><p>The film needs the dinner time</p><small>Order</small></div><div class=""><h4>How you know it is done</h4><p>A booking number, not "should be fine"</p><small>Check</small></div><div class=""><h4>What it can change</h4><p>Ordering a cake spends money</p><small>Approval</small></div></div>
+<p>Jobs that do not need each other can run at the same time. Try it, then pull the restaurant out from under the plan:</p>
+<div class="fig">
+  <div class="fig-title">Sam's birthday as a plan</div>
+  <p class="fig-note">Each press of Next finishes every job that is ready.</p>
+  <div class="board" id="board"></div>
+  <div class="ctrls"><button class="go" id="nx">Next</button><button id="fail">Restaurant cancels</button><button id="rs">Start again</button></div>
+  <p id="note" aria-live="polite" style="margin:8px 0 0;font-weight:700"></p>
+</div>
+
+<h2><span class="mk">3. Repair the Plan, Keep What Still Holds</span></h2>
+<p>When the restaurant cancels, the guest list and cake are still fine. The table, the film and the invite are not, because each depends on the old time. <strong>Redo the failed job and everything built on it, and nothing else.</strong></p>
+<div class="table-wrap"><table>
+<tr><th>What happened</th><th>Sensible move</th></tr>
+<tr><td><strong>A call timed out</strong></td><td>Retry once or twice, after checking it did not already work</td></tr>
+<tr><td><strong>One option is full</strong></td><td>Swap the option, keep the plan</td></tr>
+<tr><td><strong>A dinner time changed</strong></td><td>Redo the jobs that depend on it</td></tr>
+<tr><td><strong>A limit cannot be met</strong></td><td>Stop and tell the user what would have to change</td></tr>
+<tr><td><strong>Two repairs have failed</strong></td><td>Ask a person</td></tr>
+</table></div>
+<p>Do not let repair turn into <strong>drift</strong>, where each small fix moves a little further from what was asked. Keep the original goal and limits written down, and compare every new plan with them.</p>
+
+<h2><span class="mk">4. Ways to Think Harder</span></h2>
+<p>Some steps deserve more than a quick answer. Each of these spends more tokens to lower the chance of a wrong one.</p>
+<div class="table-wrap"><table>
+<tr><th>Method</th><th>How it works</th><th>Use it for</th><th>Extra cost</th></tr>
+<tr><td><strong>Step by step (chain of thought)</strong></td><td>Work through the sum before answering</td><td>Arithmetic, rules with conditions</td><td>Some</td></tr>
+<tr><td><strong>Several tries and a vote (self-consistency)</strong></td><td>Solve it a few times, take the most common answer</td><td>Questions with one short answer</td><td>Times the number of tries</td></tr>
+<tr><td><strong>Branch and compare (tree of thoughts)</strong></td><td>Develop a few routes, drop the weak ones</td><td>Puzzles and layouts with many choices</td><td>Many calls</td></tr>
+<tr><td><strong>Draft and check</strong></td><td>Test the draft, fix what fails</td><td>Anything with a rule you can test</td><td>Per retry</td></tr>
+</table></div>
+<p>Start at the top. Move down only when your test requests show the simpler one failing.</p>
+
+<h2><span class="mk">5. Thinking Settings on Today's Models</span></h2>
+<p>Many current models already reason before they answer, and let you say how much. The setting is called a <strong>thinking level</strong> or <strong>effort</strong>.</p>
+<div class="gfx cards"><div class=""><h4>Low</h4><p>Simple lookups, choosing a tool, short replies</p><small>Fast and cheap</small></div><div class=""><h4>Medium</h4><p>Most planning and multi-step work</p><small>Good default</small></div><div class="warn"><h4>High</h4><p>Tangled limits, hard code, costly mistakes</p><small>Slow and dearer</small></div></div>
+<ul>
+<li><strong>Thinking is billed.</strong> You pay for the reasoning tokens even when you only see a short answer.</li>
+<li><strong>It shares the output limit.</strong> A tight limit can cut the answer off mid-thought.</li>
+<li><strong>Telling such a model to "think step by step" usually adds little.</strong> Give it the facts and limits, then set the level.</li>
+</ul>
+<p>Level names and defaults differ by model, so check the page for the one you use.</p>
+
+<h2><span class="mk">6. Know When to Stop</span></h2>
+<p>A planning agent can plan forever. Set these before it runs:</p>
+<div class="gfx six"><div><b>Step limit</b><span>The most turns a run may take.</span></div><div><b>Budget</b><span>A cap on tokens, money or minutes.</span></div><div><b>Repeat check</b><span>Same call with the same inputs twice? Stop.</span></div><div><b>Repair limit</b><span>Two replans, then ask.</span></div><div><b>Definition of done</b><span>What must be true to finish.</span></div><div><b>Honest exit</b><span>"I could not do it, and here is why" is a good answer.</span></div></div>
+<p>Also do not over-plan. "What time does Basil Lane close?" needs one lookup, not a project.</p>
+
+<h2><span class="mk">7. Do Not Take the Reasoning at Its Word</span></h2>
+<p>Some models show a summary of their thinking. It is helpful for debugging, but it is not a reliable record of why the answer came out. In <a href="https://arxiv.org/abs/2505.05410" target="_blank" rel="noopener">one study</a>, models were given hints, used them, and often did not mention them in their reasoning.</p>
+<p><strong>So check results, not explanations.</strong> Is there a booking number? Does the total fit $250? Is the cake listed as nut free by the baker?</p>
+
+<h2><span class="mk">8. A Small Example in Python</span></h2>
+<p>Python's standard library can sort jobs by what they need. This prints the plan in waves, then works out what a cancelled table affects.</p>
+<pre><code><span class="cm"># A plan is a list of jobs and what each one needs first.</span>
+<span class="kw">from</span> <span class="va">graphlib</span> <span class="kw">import</span> <span class="va">TopologicalSorter</span>
+
+<span class="va">NEEDS</span> = {
+    <span class="st">&quot;guests&quot;</span>: [],
+    <span class="st">&quot;table&quot;</span>: [<span class="st">&quot;guests&quot;</span>],
+    <span class="st">&quot;cake&quot;</span>: [<span class="st">&quot;guests&quot;</span>],
+    <span class="st">&quot;film&quot;</span>: [<span class="st">&quot;table&quot;</span>],
+    <span class="st">&quot;invite&quot;</span>: [<span class="st">&quot;table&quot;</span>, <span class="st">&quot;cake&quot;</span>, <span class="st">&quot;film&quot;</span>],
+}
+
+<span class="df">def</span> <span class="fn">waves</span>(<span class="va">needs</span>):  <span class="cm"># jobs in the same wave can run together</span>
+    <span class="va">order</span> = <span class="fn">TopologicalSorter</span>(<span class="va">needs</span>)
+    <span class="va">order</span>.<span class="fn">prepare</span>()
+    <span class="kw">while</span> <span class="va">order</span>.<span class="fn">is_active</span>():
+        <span class="va">ready</span> = <span class="fn">sorted</span>(<span class="va">order</span>.<span class="fn">get_ready</span>())
+        <span class="kw">yield</span> <span class="va">ready</span>
+        <span class="va">order</span>.<span class="fn">done</span>(*<span class="va">ready</span>)
+
+<span class="df">def</span> <span class="fn">affected</span>(<span class="va">needs</span>, <span class="va">changed</span>):  <span class="cm"># the changed job and all that rely on it</span>
+    <span class="va">hit</span> = {<span class="va">changed</span>}
+    <span class="kw">while</span> <span class="df">True</span>:
+        <span class="va">more</span> = {<span class="va">job</span> <span class="kw">for</span> <span class="va">job</span>, <span class="va">first</span> <span class="df">in</span> <span class="va">needs</span>.<span class="fn">items</span>() <span class="kw">if</span> <span class="va">hit</span> &amp; <span class="fn">set</span>(<span class="va">first</span>)} - <span class="va">hit</span>
+        <span class="kw">if</span> <span class="kw">not</span> <span class="va">more</span>:
+            <span class="kw">return</span> <span class="va">hit</span>
+        <span class="va">hit</span> |= <span class="va">more</span>
+
+<span class="kw">for</span> <span class="va">number</span>, <span class="va">jobs</span> <span class="df">in</span> <span class="fn">enumerate</span>(<span class="fn">waves</span>(<span class="va">NEEDS</span>), <span class="nu">1</span>):
+    <span class="fn">print</span>(<span class="st">f&quot;</span><span class="st">Step </span>{<span class="va">number</span>}<span class="st">: </span>{<span class="st">&#x27;, &#x27;</span>.<span class="fn">join</span>(<span class="va">jobs</span>)}<span class="st">&quot;</span>)
+
+<span class="va">redo</span> = <span class="fn">affected</span>(<span class="va">NEEDS</span>, <span class="st">&quot;table&quot;</span>)
+<span class="fn">print</span>(<span class="st">&quot;The table fell through. Redo:&quot;</span>, <span class="fn">sorted</span>(<span class="va">redo</span>))
+<span class="fn">print</span>(<span class="st">&quot;Keep:&quot;</span>, <span class="fn">sorted</span>(<span class="fn">set</span>(<span class="va">NEEDS</span>) - <span class="va">redo</span>))</code></pre>
+<p>The table and cake land in the same wave. When the table falls through, the guests and cake are kept.</p>
+
+<h2><span class="mk">9. Real-World Example</span></h2>
+<p>An agent helps a school plan its sports day.</p>
+<div class="table-wrap"><table>
+<tr><th>Job</th><th>Needs first</th><th>If it fails</th></tr>
+<tr><td><strong>Pick a date</strong></td><td>Term calendar</td><td>Offer two other dates</td></tr>
+<tr><td><strong>Book the ground</strong></td><td>Date</td><td>New ground or new date</td></tr>
+<tr><td><strong>Arrange first aid</strong></td><td>Date and ground</td><td>Stop, a person must solve it</td></tr>
+<tr><td><strong>Tell parents</strong></td><td>All of the above</td><td>Send only after sign-off</td></tr>
+</table></div>
+
+<h2><span class="mk">10. Explain It Like I'm New</span></h2>
+<p>Think about painting a room.</p>
+<div class="gfx map"><div><span>Buy paint before you paint</span><i>&darr;</i><b>Order</b></div><div><span>Two people take two walls</span><i>&darr;</i><b>Run together</b></div><div><span>Shop is out of blue, pick again</span><i>&darr;</i><b>Replan</b></div><div><span>Stop when the walls are covered</span><i>&darr;</i><b>Done</b></div></div>
+<p>You would not repaint the finished wall because the shop ran out for the next one.</p>
+
+<h2><span class="mk">11. Where the Clouds Fit In</span></h2>
+<p>All three let you choose how much a model thinks. The names differ.</p>
+<div class="table-wrap clouds"><table>
+<tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr>
+<tr><td><strong>Example setting</strong></td><td><a href="https://ai.google.dev/gemini-api/docs/thinking" target="_blank" rel="noopener">Thinking level</a> on Gemini</td><td><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/claude-messages-adaptive-thinking.html" target="_blank" rel="noopener">Adaptive thinking and effort</a> on Claude in Bedrock</td><td><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning" target="_blank" rel="noopener">Reasoning effort</a> on reasoning models in Foundry</td></tr>
+<tr><td><strong>Write the plan's order</strong></td><td>ADK graph workflows</td><td>Strands Workflow</td><td>Agent Framework workflows</td></tr>
+<tr><td><strong>Let the agent plan</strong></td><td><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Planners</a> in ADK</td><td>An agent with tools and clear instructions</td><td>Magentic orchestration, for a team of agents</td></tr>
+</table></div>
+
+<h2><span class="mk">12. Summary Table</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Idea</th><th>In one line</th><th>Watch out for</th></tr>
+<tr><td><strong>Break down</strong></td><td>Small jobs with a clear finish</td><td>Too many tiny steps</td></tr>
+<tr><td><strong>Dependencies</strong></td><td>What must come first</td><td>Missed links</td></tr>
+<tr><td><strong>Replan</strong></td><td>Redo only what is affected</td><td>Drift</td></tr>
+<tr><td><strong>Thinking level</strong></td><td>Spend more on hard steps</td><td>Paying for easy ones</td></tr>
+<tr><td><strong>Stop rules</strong></td><td>Limits set before the run</td><td>Loops without them</td></tr>
+</table></div>
+
+<h2><span class="mk">13. Key Takeaways</span></h2>
+<ul>
+<li>Write down what each job needs, and how you know it is done.</li>
+<li>Run independent jobs together.</li>
+<li>Repair the part that broke and what depends on it.</li>
+<li>Raise the thinking level for hard steps, not for every step.</li>
+<li>Trust checked results over a tidy explanation.</li>
+</ul>
+
+<h2><span class="mk">What Is Next?</span></h2>
+<p>A plan is only as good as the facts inside it. What if the facts live in a hundred documents the model has never read? Lesson 7 is about RAG with agents.</p>
+
+<hr class="section-divider">
+<h2><span class="mk">Sources</span></h2>
+<ul>
+<li><a href="https://arxiv.org/abs/2201.11903" target="_blank" rel="noopener">Chain-of-Thought Prompting</a>, Wei and others.</li>
+<li><a href="https://arxiv.org/abs/2203.11171" target="_blank" rel="noopener">Self-Consistency</a>, Wang and others.</li>
+<li><a href="https://arxiv.org/abs/2305.10601" target="_blank" rel="noopener">Tree of Thoughts</a>, Yao and others.</li>
+<li><a href="https://arxiv.org/abs/2505.05410" target="_blank" rel="noopener">Reasoning Models Don't Always Say What They Think</a>, Chen and others.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/thinking" target="_blank" rel="noopener">Gemini thinking</a>, Gemini API docs.</li>
+</ul>
+<div class="lesson-nav"><a href="../memory-and-context/">&larr; Lesson 5</a><span>Next: RAG With Agents (coming soon)</span></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var J=[['guests','Confirm guests',[]],['table','Book a table',['guests']],['cake','Order the cake',['guests']],['film','Book the film',['table']],['invite','Send the invite',['table','cake','film']]];
+  var done={},redo={},note='';
+  function ready(j){return !done[j[0]]&&j[2].every(function(n){return done[n]})}
+  function name(id){return J.filter(function(j){return j[0]===id})[0][1]}
+  function show(){$('board').innerHTML=J.map(function(j){var s=done[j[0]]?'done':redo[j[0]]?'redo':ready(j)?'ready':'waiting';
+      return '<div class="job '+s+'"><b>'+j[1]+'</b><small>'+(j[2].length?'Needs: '+j[2].map(name).join(', '):'Needs nothing')+'</small><em>'+(s==='redo'?'redo':s)+'</em></div>'}).join('');
+    $('note').textContent=note; $('nx').disabled=J.every(function(j){return done[j[0]]}); $('fail').disabled=!done.table}
+  $('nx').onclick=function(){var r=J.filter(ready); r.forEach(function(j){done[j[0]]=1; delete redo[j[0]]});
+    note=r.length>1?r.length+' jobs ran together.':r[0][1]+' finished.'; if(J.every(function(j){return done[j[0]]}))note='Plan complete.'; show()};
+  $('fail').onclick=function(){['table','film','invite'].forEach(function(id){delete done[id]; redo[id]=1}); note='Table, film and invite need redoing. Guests and cake are kept.'; show()};
+  $('rs').onclick=function(){done={};redo={};note='';show()}; show();
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>
