@@ -174,7 +174,7 @@
 <p>Who keeps track of all that? Not any single agent. Something has to sit above them.</p>
 
 <h2><span class="mk">1. What an Orchestrator Looks After</span></h2>
-<p><mark>An orchestrator decides what runs, in what order, with what information, and what happens when it fails.</mark></p>
+<p><mark>An orchestrator is the part that carries out the plan: it starts each step, hands it what it needs and deals with whatever goes wrong.</mark></p>
 <div class="gfx six"><div><b>Order</b><span>Which step is next, and which can run together.</span></div><div><b>Information</b><span>What each step is given, and nothing more.</span></div><div><b>State</b><span>What is done, so work can resume.</span></div><div><b>Failure</b><span>Retry, take another path, or stop and say so.</span></div><div><b>Limits</b><span>Turns, time and money.</span></div><div><b>Record</b><span>A trace of every step.</span></div></div>
 
 <h2><span class="mk">2. Who Draws the Map?</span></h2>
@@ -331,15 +331,15 @@
 <tr><td><strong>Long jobs that must survive crashes</strong></td><td>A durable workflow service</td></tr>
 </table></div>
 
-<h2><span class="mk">7. Signs It Has Gone Wrong</span></h2>
+<h2><span class="mk">7. When Something Looks Off</span></h2>
 <div class="table-wrap"><table>
-<tr><th>Sign</th><th>Fix</th></tr>
-<tr><td><strong>An agent decides an order you already know</strong></td><td>Put the order in code</td></tr>
-<tr><td><strong>Every step gets the whole history</strong></td><td>Pass only what the step needs</td></tr>
-<tr><td><strong>A loop with no exit</strong></td><td>A turn limit and a clear test</td></tr>
-<tr><td><strong>One failure restarts everything</strong></td><td>Save results after each step</td></tr>
-<tr><td><strong>Nobody can say why it did that</strong></td><td>Trace every step</td></tr>
-<tr><td><strong>Six agents for a two step job</strong></td><td>Fewer agents</td></tr>
+<tr><th>What you notice</th><th>Where to look first</th></tr>
+<tr><td><strong>The bill jumped</strong></td><td>A loop that keeps revising, or full history sent to every step</td></tr>
+<tr><td><strong>A booking happened twice</strong></td><td>A retry on a step that was not safe to repeat</td></tr>
+<tr><td><strong>Fine alone, odd side by side</strong></td><td>Two branches writing to the same data</td></tr>
+<tr><td><strong>The offer ignores the menu</strong></td><td>The join started before both branches finished</td></tr>
+<tr><td><strong>A restart sent the email again</strong></td><td>Progress was not saved after each step</td></tr>
+<tr><td><strong>A simple request takes many turns</strong></td><td>A model is choosing an order you could have written</td></tr>
 </table></div>
 
 <h2><span class="mk">8. Real-World Example</span></h2>
@@ -380,7 +380,7 @@
 </ul>
 
 <h2><span class="mk">What Is Next?</span></h2>
-<p>That is the last building block. The final lesson looks back at what you built and helps you pick your own first project.</p>
+<p>That is the last building block. The final lesson helps you pick your own first project.</p>
 
 <hr class="section-divider">
 <h2><span class="mk">Sources</span></h2>
@@ -390,7 +390,7 @@
 <li><a href="https://learn.microsoft.com/en-us/agent-framework/workflows/" target="_blank" rel="noopener">Workflows</a>, Microsoft Agent Framework docs.</li>
 </ul>
 <p>All four examples were run on a laptop on 31 December 2026. The Strands graph used a stand-in model.</p>
-<div class="lesson-nav"><a href="../agent-skills/">&larr; Lesson 17</a><a href="../where-to-go-from-here/">Lesson 19 &rarr;</a></div>
+<div class="lesson-nav"><a href="../agent-skills/">&larr; Lesson 17</a><a href="../your-first-project/">Lesson 19 &rarr;</a></div>
 <div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
 <script>
 (function(){

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Where to Go From Here | @systemsbyakshay</title>
-<meta name="description" content="The last lesson of the agent engineering course: what you can do now, choosing a first project, a first week plan and a launch checklist.">
+<title>Your First Project | @systemsbyakshay</title>
+<meta name="description" content="The last lesson of the agent engineering course: choosing a first project, a first week plan, a launch checklist and a recap.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/css/course.css">
@@ -164,27 +164,16 @@
 
 <div class="header">
   <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 19</div>
-  <h1>Where to Go From Here</h1>
-  <div class="sub">Choose your first project and get through its first week.</div>
+  <h1>Your First Project</h1>
+  <div class="sub">Choose something of your own and get through its first week.</div>
   <div class="byline">About 8 minutes &middot; No API key needed</div>
 </div>
 
 <h2><span class="mk">Introduction</span></h2>
 <p>At the start, the dinner agent was a short loop that picked the next action. Since then it has learned to use tools, remember, plan, ask before booking, pass its tests, run in a cloud and talk to other agents.</p>
-<p>So what will <strong>you</strong> build? This last lesson helps you choose, and gets you through the first week of it.</p>
+<p>So what will <strong>you</strong> build? This last lesson helps you choose something of your own and get through its first week.</p>
 
-<h2><span class="mk">1. What You Can Now Do</span></h2>
-<div class="table-wrap"><table>
-<tr><th>You can</th><th>Where you learned it</th></tr>
-<tr><td><strong>Say whether a job needs an agent at all</strong></td><td><a href="../what-makes-it-an-agent/">1</a>, <a href="../agentic-design-patterns/">4</a></td></tr>
-<tr><td><strong>Give it tools and keep its context useful</strong></td><td><a href="../how-the-model-decides/">2</a>, <a href="../tools/">3</a>, <a href="../memory-and-context/">5</a></td></tr>
-<tr><td><strong>Have it plan, search or work as a team</strong></td><td><a href="../planning-and-reasoning/">6</a>, <a href="../multi-agent-systems/">7</a>, <a href="../agentic-rag/">8</a></td></tr>
-<tr><td><strong>Prove it works and limit the damage</strong></td><td><a href="../testing-agents/">9</a>, <a href="../guardrails-and-safety/">10</a></td></tr>
-<tr><td><strong>Ship it and run it in a cloud</strong></td><td><a href="../demo-to-real-users/">11</a>, <a href="../first-cloud-agent/">12</a>, <a href="../building-the-dinner-agent/">13</a></td></tr>
-<tr><td><strong>Connect it, teach it and coordinate it</strong></td><td><a href="../mcp-and-a2a/">14</a>, <a href="../agents-md/">15</a>, <a href="../mcp-in-depth/">16</a>, <a href="../agent-skills/">17</a>, <a href="../orchestrators/">18</a></td></tr>
-</table></div>
-
-<h2><span class="mk">2. Pick Your First Project</span></h2>
+<h2><span class="mk">1. Pick Your First Project</span></h2>
 <p>A good first project is small, happens often, and is cheap to get wrong. Answer three questions about yours.</p>
 <div class="fig">
   <div class="fig-title">Is this a good first project?</div>
@@ -196,24 +185,24 @@
 </div>
 <div class="table-wrap"><table>
 <tr><th>Idea</th><th>First version</th><th>Add later</th><th>Lessons</th></tr>
-<tr><td><strong>Answer questions from your own notes</strong></td><td>Search and cite</td><td>Keeping the index fresh</td><td><a href="../agentic-rag/">8</a>, <a href="../testing-agents/">9</a></td></tr>
-<tr><td><strong>Sort incoming requests</strong></td><td>Suggest a label, a person confirms</td><td>Act on the safe ones</td><td><a href="../testing-agents/">9</a>, <a href="../guardrails-and-safety/">10</a></td></tr>
-<tr><td><strong>A morning summary</strong></td><td>Read only, sent to you</td><td>Other sources through MCP</td><td><a href="../mcp-and-a2a/">14</a>, <a href="../mcp-in-depth/">16</a></td></tr>
-<tr><td><strong>First pass code review</strong></td><td>Comments only</td><td>Team rules as skills</td><td><a href="../agents-md/">15</a>, <a href="../agent-skills/">17</a></td></tr>
+<tr><td><strong>Turn meeting notes into tasks</strong></td><td>Draft the list, you approve it</td><td>Create them in your tracker</td><td><a href="../tools/">3</a>, <a href="../building-the-dinner-agent/">13</a></td></tr>
+<tr><td><strong>Chase unpaid invoices</strong></td><td>Draft polite reminders</td><td>Send after approval, on a schedule</td><td><a href="../guardrails-and-safety/">10</a>, <a href="../orchestrators/">18</a></td></tr>
+<tr><td><strong>Check a listing before it goes live</strong></td><td>Flag missing or odd details</td><td>A skill with your house rules</td><td><a href="../testing-agents/">9</a>, <a href="../agent-skills/">17</a></td></tr>
+<tr><td><strong>Plan the week's meals</strong></td><td>Suggest, from what you have</td><td>Check shop stock through MCP</td><td><a href="../memory-and-context/">5</a>, <a href="../mcp-and-a2a/">14</a></td></tr>
 </table></div>
 
-<h2><span class="mk">3. Your First Week</span></h2>
+<h2><span class="mk">2. Your First Week</span></h2>
 <div class="gfx steps"><div class="n q"><i>1</i>Day 1: write ten real examples and the right answer for each</div><u>&darr;</u><div class="n "><i>2</i>Day 2: one model call, no tools. How many does it get right?</div><u>&darr;</u><div class="n "><i>3</i>Day 3: add the one or two tools it was missing</div><u>&darr;</u><div class="n "><i>4</i>Day 4: run the examples again and read every trace</div><u>&darr;</u><div class="n end"><i>5</i>Day 5: put limits and approval in code, then show one person</div></div>
 <p>If the single model call already gets the examples right, stop there. That is a good result, not a failure.</p>
 
-<h2><span class="mk">4. Before Anyone Else Uses It</span></h2>
+<h2><span class="mk">3. Before Anyone Else Uses It</span></h2>
 <div class="fig">
   <div class="fig-title">Launch checklist</div>
   <div id="list"></div>
   <div class="meter"><span id="lab"></span><div><i id="bar"></i></div></div>
 </div>
 
-<h2><span class="mk">5. A Small Example in Python</span></h2>
+<h2><span class="mk">4. A Small Example in Python</span></h2>
 <p>Day 1 and Day 2 in a few lines. Replace <code>answer</code> with your model call, and the examples with yours.</p>
 <p class="file">score.py</p><pre><code><span class="va">EXAMPLES</span> = [  <span class="cm"># (what comes in, the right answer)</span>
     (<span class="st">&quot;I was charged twice&quot;</span>, <span class="st">&quot;billing&quot;</span>),
@@ -239,12 +228,11 @@
 <span class="nu">2</span> <span class="va">of</span> <span class="nu">3</span> <span class="va">right</span></code></pre>
 <p>That number is your starting line. Every tool, prompt and framework you add should move it, or cost less, or both.</p>
 
-<h2><span class="mk">6. Keep Up Without Drowning</span></h2>
-<p>Names and packages changed even while this course was being written. You don't need to follow everything.</p>
-<div class="gfx two"><div><h4>Worth your time</h4><p>Release notes of the one toolkit you use. The MCP and A2A specifications. Your own traces and failures.</p><small>Changes that can break your agent</small></div><div><h4>Safe to skip</h4><p>A new framework each week. Benchmarks unlike your task. Demos with no error rate.</p><small>Come back when you have a problem they solve</small></div></div>
-<p>Things still moving fast, and worth watching: agents that use a screen and browser, agents that pay for things, and better ways to watch agents in production.</p>
+<h2><span class="mk">5. When You Get Stuck</span></h2>
+<p>It will do something odd. Resist rewriting the whole prompt, and work through it in this order.</p>
+<div class="gfx steps"><div class="n q"><i>1</i>Save the input that went wrong as a new example</div><u>&darr;</u><div class="n "><i>2</i>Read the trace: what did the model actually see?</div><u>&darr;</u><div class="n "><i>3</i>Check the tool results before blaming the model</div><u>&darr;</u><div class="n "><i>4</i>Change one thing</div><u>&darr;</u><div class="n end"><i>5</i>Run every example again, not just that one</div></div>
 
-<h2><span class="mk">7. Real-World Example</span></h2>
+<h2><span class="mk">6. Real-World Example</span></h2>
 <p>Say someone who runs a small bakery wants help with custom cake orders.</p>
 <div class="table-wrap"><table>
 <tr><th>Week</th><th>What happens</th></tr>
@@ -254,25 +242,26 @@
 <tr><td><strong>Later</strong></td><td>It takes a deposit only after the owner approves</td></tr>
 </table></div>
 
-<h2><span class="mk">8. Explain It Like I'm New</span></h2>
+<h2><span class="mk">7. Explain It Like I'm New</span></h2>
 <p>Think of learning to cook.</p>
 <div class="gfx map"><div><span>Cook one dish often</span><i>&darr;</i><b>One small project</b></div><div><span>Taste as you go</span><i>&darr;</i><b>Test cases</b></div><div><span>Keep the knives safe</span><i>&darr;</i><b>Limits</b></div><div><span>Then cook for guests</span><i>&darr;</i><b>Real users</b></div></div>
 
-<h2><span class="mk">9. Where the Clouds Fit In</span></h2>
+<h2><span class="mk">8. Where the Clouds Fit In</span></h2>
 <p>Use the one you or your team already have. Start with these pages.</p>
 <div class="table-wrap clouds"><table><tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr><tr><td><strong>Toolkit docs</strong></td><td><a href="https://adk.dev/" target="_blank" rel="noopener">ADK</a></td><td><a href="https://strandsagents.com/" target="_blank" rel="noopener">Strands Agents</a></td><td><a href="https://learn.microsoft.com/en-us/agent-framework/" target="_blank" rel="noopener">Agent Framework</a></td></tr><tr><td><strong>Platform docs</strong></td><td><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a></td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/" target="_blank" rel="noopener">Bedrock AgentCore</a></td><td><a href="https://learn.microsoft.com/en-us/azure/foundry/" target="_blank" rel="noopener">Microsoft Foundry</a></td></tr></table></div>
 
-<h2><span class="mk">10. Summary Table</span></h2>
+<h2><span class="mk">9. Summary Table</span></h2>
 <div class="table-wrap"><table>
-<tr><th>Step</th><th>In one line</th><th>Watch out for</th></tr>
-<tr><td><strong>Choose</strong></td><td>Often, safe to get wrong, checkable</td><td>Starting with the hardest job</td></tr>
-<tr><td><strong>Measure</strong></td><td>Examples before code</td><td>Judging by feel</td></tr>
-<tr><td><strong>Build</strong></td><td>Smallest thing that helps</td><td>Adding agents early</td></tr>
-<tr><td><strong>Guard</strong></td><td>Limits in code</td><td>Trusting the prompt</td></tr>
-<tr><td><strong>Share</strong></td><td>One user first</td><td>Launching to everyone</td></tr>
+<tr><th>You can</th><th>Where you learned it</th></tr>
+<tr><td><strong>Say whether a job needs an agent at all</strong></td><td><a href="../what-makes-it-an-agent/">1</a>, <a href="../agentic-design-patterns/">4</a></td></tr>
+<tr><td><strong>Give it tools and keep its context useful</strong></td><td><a href="../how-the-model-decides/">2</a>, <a href="../tools/">3</a>, <a href="../memory-and-context/">5</a></td></tr>
+<tr><td><strong>Have it plan, search or work as a team</strong></td><td><a href="../planning-and-reasoning/">6</a>, <a href="../multi-agent-systems/">7</a>, <a href="../agentic-rag/">8</a></td></tr>
+<tr><td><strong>Prove it works and limit the damage</strong></td><td><a href="../testing-agents/">9</a>, <a href="../guardrails-and-safety/">10</a></td></tr>
+<tr><td><strong>Ship it and run it in a cloud</strong></td><td><a href="../demo-to-real-users/">11</a>, <a href="../first-cloud-agent/">12</a>, <a href="../building-the-dinner-agent/">13</a></td></tr>
+<tr><td><strong>Connect it, teach it and coordinate it</strong></td><td><a href="../mcp-and-a2a/">14</a>, <a href="../agents-md/">15</a>, <a href="../mcp-in-depth/">16</a>, <a href="../agent-skills/">17</a>, <a href="../orchestrators/">18</a></td></tr>
 </table></div>
 
-<h2><span class="mk">11. Key Takeaways</span></h2>
+<h2><span class="mk">10. Key Takeaways</span></h2>
 <ul>
 <li>Pick a small job you know well.</li>
 <li>Write the examples first.</li>
