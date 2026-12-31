@@ -1,0 +1,51 @@
+/* Agent engineering course: shared lesson styles. Matches the article pages. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f9f8f4;font-family:'Inter',sans-serif;padding:60px 40px;max-width:860px;margin:0 auto;color:#1a1a1a;line-height:1.65}
+.back{font-size:14px;color:#6e6a64;display:inline-block;margin-bottom:24px;text-decoration:none}
+.header{text-align:center;margin-bottom:40px;padding-bottom:32px;border-bottom:2px solid #e8e4dc}
+.header h1{font-size:36px;font-weight:800;line-height:1.2;margin:12px 0 8px;color:#0a0a0a}
+.header .sub{font-size:18px;color:#6e6a64}
+.header .brand{font-size:14px;color:#2563eb;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.byline{font-size:14px;color:#6e6a64;margin-top:12px}
+h2{font-size:24px;font-weight:800;margin:48px 0 16px;color:#0a0a0a}
+h3{font-size:18px;font-weight:700;margin:32px 0 12px}
+p{margin:0 0 20px;font-size:16px}
+strong{color:#0a0a0a} a{color:#2563eb}
+ul,ol{margin:0 0 20px 24px} li{margin-bottom:8px}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:rgba(37,99,235,.07);color:#1d4ed8;padding:2px 6px;border-radius:4px}
+pre{background:#0a0a0a;border-radius:12px;padding:22px 24px;margin:20px 0 24px;overflow-x:auto}
+pre code{background:none;color:#f9f8f4;padding:0;font-size:13.5px;line-height:1.6}
+table{width:100%;border-collapse:collapse;margin:16px 0 24px;font-size:15px}
+th{background:#0a0a0a;color:#f9f8f4;padding:12px 16px;text-align:left;font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+td{padding:12px 16px;border-bottom:1px solid #e8e4dc;vertical-align:top}
+.table-wrap{overflow-x:auto}
+.tip-box,.warn-box{border-radius:0 12px 12px 0;padding:16px 20px;margin:20px 0;font-size:15px}
+.tip-box{background:rgba(37,99,235,.06);border-left:4px solid #2563eb}.tip-box strong{color:#2563eb}
+.warn-box{background:rgba(220,38,38,.06);border-left:4px solid #dc2626}.warn-box strong{color:#dc2626}
+.goal{background:#0a0a0a;color:#f9f8f4;border-radius:12px;padding:16px 22px;margin:20px 0;font-size:15px}
+.goal strong{color:#FFD700;font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-right:8px}
+details{background:#fff;border:1px solid #e8e4dc;border-radius:12px;padding:14px 20px;margin:0 0 12px}
+summary{cursor:pointer;font-weight:600} details p{margin:12px 0 4px}
+.section-divider{border:none;border-top:2px solid #e8e4dc;margin:40px 0}
+.lesson-nav{display:flex;justify-content:space-between;gap:16px;font-size:15px;color:#6e6a64;margin-top:40px}
+.footer{text-align:center;margin-top:48px;padding-top:24px;border-top:2px solid #e8e4dc;color:#6e6a64;font-size:14px}
+.footer .brand{color:#2563eb;font-weight:700}
+/* yellow marker on headings and key lines, same marker as the site's link hover */
+.mk{padding-inline:.3em;margin-inline:-.3em;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%3E%3Cstop%20offset='0'%20stop-color='%23ffdc38'/%3E%3Cstop%20offset='.18'%20stop-color='%23ffe870'/%3E%3Cstop%20offset='.62'%20stop-color='%23ffe14d'/%3E%3Cstop%20offset='.85'%20stop-color='%23ffe870'/%3E%3Cstop%20offset='1'%20stop-color='%23ffe14d'/%3E%3C/linearGradient%3E%3Cfilter%20id='f'%20filterUnits='userSpaceOnUse'%20x='0'%20y='0'%20width='100%25'%20height='100%25'%20color-interpolation-filters='sRGB'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.018%20.05'%20numOctaves='2'%20seed='4'/%3E%3CfeDisplacementMap%20in='SourceGraphic'%20scale='8'%20xChannelSelector='R'%20yChannelSelector='G'%20result='w'/%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.35%20.6'%20numOctaves='2'%20seed='9'/%3E%3CfeDisplacementMap%20in='w'%20scale='3.6'%20xChannelSelector='R'%20yChannelSelector='G'%20result='e'/%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.007%20.5'%20numOctaves='2'%20seed='2'/%3E%3CfeColorMatrix%20values='0%200%200%200%200%200%200%200%200%200%200%200%200%200%200%203.4%200%200%200%20-0.62'%20result='s'/%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.9'%20numOctaves='1'%20seed='7'/%3E%3CfeColorMatrix%20values='0%200%200%200%200%200%200%200%200%200%200%200%200%200%200%20.5%200%200%200%20.75'%20result='p'/%3E%3CfeComposite%20in='e'%20in2='s'%20operator='in'/%3E%3CfeComposite%20in2='p'%20operator='in'/%3E%3C/filter%3E%3Cmask%20id='m'%3E%3Crect%20width='100%25'%20height='100%25'%20fill='%23fff'/%3E%3Csvg%20x='3'%20overflow='visible'%20viewBox='0%200%2010%2020'%20preserveAspectRatio='xMinYMid%20meet'%3E%3Cpath%20d='M-99%200H3.2L-.8%2020H-99Z'/%3E%3C/svg%3E%3Csvg%20x='-3'%20overflow='visible'%20viewBox='0%200%2010%2020'%20preserveAspectRatio='xMaxYMid%20meet'%3E%3Cpath%20d='M99%200H10.8L6.8%2020H99Z'/%3E%3C/svg%3E%3C/mask%3E%3C/defs%3E%3Cg%20filter='url(%23f)'%3E%3Crect%20mask='url(%23m)'%20y='19.4%25'%20width='100%25'%20height='61.2%25'%20fill='url(%23g)'/%3E%3C/g%3E%3C/svg%3E") no-repeat 0 100%/100% 100%}
+mark{background:#ffe98a;color:inherit;padding:1px 3px;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* code colours, dark editor style */
+pre .kw{color:#c586c0}pre .df{color:#569cd6}pre .fn{color:#dcdcaa}pre .st{color:#ce9178}pre .nu{color:#b5cea8}pre .cm{color:#7fb069}pre .va{color:#9cdcfe}
+/* interactive figures */
+.fig{background:#fff;border:1px solid #e8e4dc;border-radius:16px;padding:24px;margin:24px 0 28px}
+.fig-title{font-weight:700;color:#0a0a0a;margin-bottom:4px}
+.fig-note{font-size:14px;color:#6e6a64;margin:0 0 16px}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.ctrls button{font:600 14px 'Inter',sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;cursor:pointer}
+.ctrls button[aria-pressed=true]{background:#0a0a0a;color:#fff;border-color:#0a0a0a}
+.ctrls button.go{background:#2563eb;color:#fff;border-color:#2563eb}
+.ctrls button:disabled{opacity:.4;cursor:default}
+.ctrls button:focus-visible,input[type=range]:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+.fig svg{display:block;width:100%;height:auto}
+.fig input[type=range]{width:100%;height:44px;accent-color:#2563eb}
+@media(max-width:640px){body{padding:40px 16px}.header h1{font-size:30px}.fig{padding:18px 14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}

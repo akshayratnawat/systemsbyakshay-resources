@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orchestrators | @systemsbyakshay</title>
+<meta name="description" content="Lesson 18 of the agent engineering course: orchestration, fixed and model-led flows, parallel steps, retries and workflow graphs on three clouds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds td{vertical-align:top}@media(max-width:560px){.clouds th,.clouds td{font-size:12px!important;padding:8px 4px!important}.clouds code{font-size:9.5px;padding:2px 1px;letter-spacing:-.02em}.clouds th{letter-spacing:0}}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.two>div.yes{border-top:6px solid #16a34a}.two>div.not{border-top:6px solid #d97706}
+  .two h4{font-size:15px;margin:0 0 8px}.two ul{margin:0 0 0 18px}.two li{font-size:13.5px;line-height:1.5;margin-bottom:6px}
+  .toks{display:flex;flex-wrap:wrap;gap:4px}.toks span{font:500 15px 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:#dbe6ff;white-space:pre}
+  .toks span:nth-child(3n+2){background:#ffe98a}.toks span:nth-child(3n){background:#d3f0dc}
+  .bars{margin-top:14px}.bar{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:8px;font-size:13.5px}
+  .bar i{display:block;height:16px;border-radius:5px;background:#2563eb;transition:width .4s}.bar.cut i{background:#d6d1c7}.bar.cut{color:#8a867f}.bar b{text-align:right;font-size:13px}
+  .sentence{font:600 16px/1.7 'JetBrains Mono',monospace;background:#f9f8f4;border:1px solid #e8e4dc;border-radius:10px;padding:12px;margin-bottom:6px;min-height:54px}
+  .win{display:flex;height:42px;border-radius:10px;overflow:hidden;background:#f1eee7;border:2px solid #0a0a0a;margin:10px 0}.win i{display:block;transition:width .3s}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+  .att{display:flex;flex-wrap:wrap;gap:6px}.att span{padding:7px 10px;border-radius:8px;font-size:15px;border:1px solid #e8e4dc}
+  .think{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.think>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px;text-align:center}
+  .think em{display:block;font-style:normal;font-weight:700;margin-bottom:8px}.think small{display:block;font-size:13px;line-height:1.45;color:#55514b}
+  .think b{display:inline-block;margin-top:8px;font-size:12px;border-radius:99px;padding:3px 10px;background:#f1eee7}.think .win2{border-color:#16a34a;background:#e6f6ea}.think .win2 b{background:#16a34a;color:#fff}
+  .six{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.six>div{background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:11px 12px}
+  .six b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin-bottom:4px}.six span{font-size:13.5px;line-height:1.5;display:block}
+  input[type=range]{width:100%}.fig label{display:block;font-size:14px;margin:8px 0 2px}
+  @media(max-width:560px){.two,.think,.six{grid-template-columns:1fr}.bar{grid-template-columns:96px minmax(0,1fr) 42px}}
+  .msgbox{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:96px}
+  .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.who div{border:2px solid #e8e4dc;border-radius:10px;padding:8px;text-align:center;font-weight:700;font-size:13.5px;transition:background .25s,border-color .25s}
+  .who div.on{background:#ffe98a;border-color:#0a0a0a}
+  .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.par>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px}.par h4{margin:0 0 8px;font-size:15px}
+  .par span{display:block;border-radius:8px;background:#dbe6ff;font-size:13px;padding:7px 9px;margin-bottom:6px}.par .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.par p{font-size:13.5px}
+  .cnt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cnt div{border:2px solid #e8e4dc;border-radius:12px;padding:10px;text-align:center;font-size:13.5px}.cnt b{display:block;font-size:30px}.cnt .ok{border-color:#16a34a;background:#e6f6ea}
+  @media(max-width:560px){.par{grid-template-columns:1fr}.who div{font-size:12px}}
+  .gfx.cards:has(>div:nth-child(4)),.gfx.map:has(>div:nth-child(4)){grid-template-columns:1fr 1fr}
+  @media(max-width:560px){.gfx.cards:has(>div:nth-child(4)){grid-template-columns:1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 62px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.code b{background:#eceae4}.tl li.check b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .wbar{display:flex;height:34px;border:2px solid #0a0a0a;border-radius:10px;overflow:hidden;background:#fff;margin:10px 0 4px}
+  .wbar span{display:block;transition:width .3s}.wbar .s0{background:#0a0a0a}.wbar .s1{background:#2563eb}.wbar .s2{background:#ffe98a}.wbar .s3{background:#22a06b}
+  .key{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;margin-bottom:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;border:1px solid #0a0a0a}
+  .ans{border:2px solid #e8e4dc;border-radius:10px;padding:10px;font-size:14px;font-weight:700;background:#fff}.ans.ok{border-color:#22a06b}.ans.no{border-color:#d97706;background:#fff4e2}
+  @media(prefers-reduced-motion:reduce){.wbar span{transition:none}}
+  .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+  .job{border:2px solid #e8e4dc;border-radius:12px;padding:10px;background:#fff;font-size:13.5px;line-height:1.4}.job b{display:block;font-size:14.5px}.job small{color:#6e6a64;display:block}
+  .job em{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:inline-block;margin-top:6px;border-radius:6px;padding:1px 7px;background:#eceae4}
+  .job.ready{border-color:#2563eb}.job.ready em{background:#dbe6ff}.job.done{border-color:#22a06b}.job.done em{background:#d8f0dd}.job.redo{border-color:#d97706;background:#fff4e2}.job.redo em{background:#ffe98a}
+  @media(max-width:560px){.board{grid-template-columns:1fr 1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 92px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.lead b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.chk label{display:flex;gap:8px;align-items:center;border:2px solid #e8e4dc;border-radius:10px;padding:8px 10px;background:#fff;font-size:14px;font-weight:700;margin:0}
+  .brief{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:100px;margin-bottom:10px}
+  @media(max-width:560px){.chk{grid-template-columns:1fr}.tl b{flex-basis:74px;font-size:10px}}
+  .runs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.runs h4{margin:0 0 6px;font-size:15px}
+  .runs ul{list-style:none;margin:0;padding:0}.runs li{border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:7px 9px;margin-bottom:6px;font-size:13.5px;line-height:1.4;min-height:54px}
+  .runs li.hid{opacity:.25}.runs li.bad{border-color:#d97706;background:#fff4e2}.runs li.good{border-color:#22a06b}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.chk label{display:flex;gap:8px;align-items:center;border:2px solid #e8e4dc;border-radius:10px;padding:8px 10px;background:#fff;font-size:14px;font-weight:700;margin:0}
+  .tl li.pass b{background:#eceae4}.tl li.maybe b{background:#ffe98a}.tl li.stop b{background:#d8f0dd}.tl li.lost b{background:#ffd9b0}
+  @media(max-width:560px){.chk{grid-template-columns:1fr}}
+  .meter{margin:8px 0}.meter span{display:flex;justify-content:space-between;font-size:13.5px;font-weight:700}
+  .meter div{height:14px;border-radius:8px;background:#eceae4;overflow:hidden}.meter i{display:block;height:100%;background:#2563eb;transition:width .3s}.meter i.bad{background:#d97706}
+  .trace div{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;font-size:13px;margin-bottom:6px}.trace i{display:block;height:14px;border-radius:5px;background:#2563eb}.trace i.slow{background:#d97706}.trace b{font-weight:700}
+  @media(max-width:560px){.trace div{grid-template-columns:112px 1fr 40px;font-size:11.5px}}
+  @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+  .pick{position:sticky;top:0;z-index:20;background:#faf8f3;padding:10px 16px;margin:18px -16px;border-bottom:1px solid #e8e4dc;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pick span{font-size:13.5px;font-weight:700;margin-right:4px}
+  .pick button{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:20px;border:1.5px solid #d6d1c7;background:#fff;color:#1a1a1a;cursor:pointer}
+  .pick button[aria-pressed="true"]{background:#2563eb;border-color:#2563eb;color:#fff}
+  body[data-cloud="g"] .cl-a,body[data-cloud="g"] .cl-z,body[data-cloud="a"] .cl-g,body[data-cloud="a"] .cl-z,body[data-cloud="z"] .cl-g,body[data-cloud="z"] .cl-a{display:none}
+  .who{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin:14px 0 0}
+  .file{font-size:13px;font-weight:700;margin:14px 0 -6px;color:#6e6a64}
+  @media(max-width:560px){.pick{gap:6px}.pick span{display:none}.pick button{padding:7px 11px;font-size:13px}}
+  .tl b{flex-basis:84px}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 18</div>
+  <h1>Orchestrators</h1>
+  <div class="sub">Run many steps in the right order, and cope when one fails.</div>
+  <div class="byline">About 14 minutes &middot; The main example needs no API key</div>
+</div>
+
+<h2><span class="mk">Introduction</span></h2>
+<p>The birthday dinner now has several jobs: find a table for eight, find a safe set menu, then make one offer. Some can happen at the same time. One must wait. And the menu site fails on a busy evening.</p>
+<p>Who keeps track of all that? Not any single agent. Something has to sit above them.</p>
+
+<h2><span class="mk">1. What an Orchestrator Looks After</span></h2>
+<p><mark>An orchestrator is the part that carries out the plan: it starts each step, hands it what it needs and deals with whatever goes wrong.</mark></p>
+<div class="gfx six"><div><b>Order</b><span>Which step is next, and which can run together.</span></div><div><b>Information</b><span>What each step is given, and nothing more.</span></div><div><b>State</b><span>What is done, so work can resume.</span></div><div><b>Failure</b><span>Retry, take another path, or stop and say so.</span></div><div><b>Limits</b><span>Turns, time and money.</span></div><div><b>Record</b><span>A trace of every step.</span></div></div>
+
+<h2><span class="mk">2. Who Draws the Map?</span></h2>
+<div class="gfx two"><div><h4>You do</h4><p>The steps and order are written in code.</p><small>Predictable, testable, cheap. Use it when you know the path</small></div><div><h4>The model does</h4><p>An agent decides the next step as it goes.</p><small>Flexible, harder to test. Use it when you can't know the path</small></div></div>
+<p>Most real systems mix them: a fixed outline, with an agent inside the steps that need judgment. Lesson 7 covered how agents hand work to each other. This lesson is about the frame around them.</p>
+
+<h2><span class="mk">3. Three Moves You Combine</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Move</th><th>Use it when</th><th>Dinner example</th></tr>
+<tr><td><strong>One after another</strong></td><td>A step needs the last result</td><td>Menu check, then offer</td></tr>
+<tr><td><strong>Side by side</strong></td><td>Steps don't depend on each other</td><td>Table search and menu search</td></tr>
+<tr><td><strong>Loop until</strong></td><td>You can test whether it is good enough</td><td>Revise the plan until under $250</td></tr>
+</table></div>
+<p>Choosing one path of several, called routing, is the other common move. All of them nest: a side by side step can sit inside a loop.</p>
+<div class="fig">
+  <div class="fig-title">Same jobs, two orders</div>
+  <p class="fig-note">Made-up timings, in seconds.</p>
+  <div class="ctrls" id="mode"><button data-m="0" aria-pressed="true">One after another</button><button data-m="1" aria-pressed="false">Side by side</button></div>
+  <div class="ctrls" style="margin-top:8px"><button id="fl" aria-pressed="false">Menu site fails once</button></div>
+  <div class="trace" id="tr"></div>
+  <div class="ans" id="tot" aria-live="polite"></div>
+</div>
+
+<h2><span class="mk">4. A Small Example in Python</span></h2>
+<p>You don't need a framework to start. This is a whole orchestrator: two steps together, a timeout, a retry that waits longer each time, and a check in code.</p>
+<p class="file">orchestrate.py</p><pre><code><span class="kw">import</span> <span class="va">asyncio</span>
+
+<span class="va">calls</span> = {<span class="st">&quot;menu&quot;</span>: <span class="nu">0</span>}
+
+<span class="kw">async</span> <span class="df">def</span> <span class="fn">find_table</span>():
+    <span class="kw">await</span> <span class="va">asyncio</span>.<span class="fn">sleep</span>(<span class="nu">0.2</span>)
+    <span class="kw">return</span> <span class="st">&quot;Basil Lane has a table for 8&quot;</span>
+
+<span class="kw">async</span> <span class="df">def</span> <span class="fn">get_menu</span>():
+    <span class="va">calls</span>[<span class="st">&quot;menu&quot;</span>] += <span class="nu">1</span>
+    <span class="kw">if</span> <span class="va">calls</span>[<span class="st">&quot;menu&quot;</span>] == <span class="nu">1</span>:  <span class="cm"># fail once, to show the retry</span>
+        <span class="kw">raise</span> <span class="fn">ConnectionError</span>(<span class="st">&quot;menu site is busy&quot;</span>)
+    <span class="kw">await</span> <span class="va">asyncio</span>.<span class="fn">sleep</span>(<span class="nu">0.2</span>)
+    <span class="kw">return</span> <span class="st">&quot;set menu $26, nut-free option&quot;</span>
+
+<span class="kw">async</span> <span class="df">def</span> <span class="fn">step</span>(<span class="va">name</span>, <span class="va">job</span>, <span class="va">tries</span>=<span class="nu">3</span>, <span class="va">seconds</span>=<span class="nu">5</span>):
+    <span class="kw">for</span> <span class="va">attempt</span> <span class="df">in</span> <span class="fn">range</span>(<span class="nu">1</span>, <span class="va">tries</span> + <span class="nu">1</span>):
+        <span class="kw">try</span>:
+            <span class="va">result</span> = <span class="kw">await</span> <span class="va">asyncio</span>.<span class="fn">wait_for</span>(<span class="fn">job</span>(), <span class="va">seconds</span>)
+            <span class="fn">print</span>(<span class="st">f&quot;</span>{<span class="va">name</span>}<span class="st">: ok (try </span>{<span class="va">attempt</span>}<span class="st">)</span><span class="st">&quot;</span>)
+            <span class="kw">return</span> <span class="va">result</span>
+        <span class="kw">except</span> (<span class="va">ConnectionError</span>, <span class="va">TimeoutError</span>) <span class="kw">as</span> <span class="va">error</span>:
+            <span class="fn">print</span>(<span class="st">f&quot;</span>{<span class="va">name</span>}<span class="st">: </span>{<span class="va">error</span>}<span class="st"> (try </span>{<span class="va">attempt</span>}<span class="st">)</span><span class="st">&quot;</span>)
+            <span class="kw">await</span> <span class="va">asyncio</span>.<span class="fn">sleep</span>(<span class="nu">0.1</span> * <span class="va">attempt</span>)  <span class="cm"># wait longer each time</span>
+    <span class="kw">raise</span> <span class="fn">RuntimeError</span>(<span class="st">f&quot;</span>{<span class="va">name</span>}<span class="st"> failed, stopping</span><span class="st">&quot;</span>)
+
+<span class="kw">async</span> <span class="df">def</span> <span class="fn">main</span>():
+    <span class="cm"># these two do not depend on each other, so run them together</span>
+    <span class="va">table</span>, <span class="va">menu</span> = <span class="kw">await</span> <span class="va">asyncio</span>.<span class="fn">gather</span>(
+        <span class="fn">step</span>(<span class="st">&quot;table&quot;</span>, <span class="va">find_table</span>), <span class="fn">step</span>(<span class="st">&quot;menu&quot;</span>, <span class="va">get_menu</span>))
+    <span class="cm"># a check in code, before anything is offered</span>
+    <span class="kw">if</span> <span class="st">&quot;nut-free&quot;</span> <span class="kw">not</span> <span class="df">in</span> <span class="va">menu</span>:
+        <span class="kw">raise</span> <span class="fn">RuntimeError</span>(<span class="st">&quot;no safe dish, ask the host&quot;</span>)
+    <span class="fn">print</span>(<span class="st">f&quot;</span><span class="st">Offer: </span>{<span class="va">table</span>}<span class="st">, </span>{<span class="va">menu</span>}<span class="st">. Book it?</span><span class="st">&quot;</span>)
+
+<span class="va">asyncio</span>.<span class="fn">run</span>(<span class="fn">main</span>())</code></pre><p class="file">What it prints</p><pre><code><span class="va">menu</span>: <span class="va">menu</span> <span class="va">site</span> <span class="kw">is</span> <span class="fn">busy</span> (<span class="kw">try</span> <span class="nu">1</span>)
+<span class="va">table</span>: <span class="fn">ok</span> (<span class="kw">try</span> <span class="nu">1</span>)
+<span class="va">menu</span>: <span class="fn">ok</span> (<span class="kw">try</span> <span class="nu">2</span>)
+<span class="va">Offer</span>: <span class="va">Basil</span> <span class="va">Lane</span> <span class="va">has</span> <span class="va">a</span> <span class="va">table</span> <span class="kw">for</span> <span class="nu">8</span>, <span class="va">set</span> <span class="va">menu</span> $<span class="nu">26</span>, <span class="va">nut</span>-<span class="va">free</span> <span class="va">option</span>. <span class="va">Book</span> <span class="va">it</span>?</code></pre>
+<p>Retry only steps that are safe to run twice. A retried booking can become two bookings.</p>
+
+<h2><span class="mk">5. The Same Flow in a Toolkit</span></h2>
+<p>A framework earns its place when you need to save progress, pause for a person or see a trace without building those yourself.</p>
+<div class="pick" role="group" aria-label="Choose a cloud"><span>Show me:</span><button type="button" data-c="g" aria-pressed="true">Google Cloud</button><button type="button" data-c="a" aria-pressed="false">AWS</button><button type="button" data-c="z" aria-pressed="false">Azure</button></div><div class="cl cl-g"><p class="who">Google Cloud</p><p class="file">Terminal</p><pre><code>pip install &quot;google-adk[gcp]&quot;</code></pre><p class="file">wf_g.py</p><pre><code><span class="kw">import</span> <span class="va">asyncio</span>
+
+<span class="kw">from</span> <span class="va">google</span>.<span class="va">adk</span>.<span class="va">runners</span> <span class="kw">import</span> <span class="va">InMemoryRunner</span>
+<span class="kw">from</span> <span class="va">google</span>.<span class="va">adk</span>.<span class="va">workflow</span> <span class="kw">import</span> <span class="va">JoinNode</span>, <span class="va">START</span>, <span class="va">Workflow</span>
+
+<span class="df">def</span> <span class="fn">find_table</span>(<span class="va">node_input</span>):
+    <span class="kw">return</span> <span class="st">&quot;Basil Lane has a table for 8&quot;</span>
+
+<span class="df">def</span> <span class="fn">get_menu</span>(<span class="va">node_input</span>):
+    <span class="kw">return</span> <span class="st">&quot;set menu $26, nut-free option&quot;</span>
+
+<span class="df">def</span> <span class="fn">offer</span>(<span class="va">node_input</span>: <span class="va">dict</span>):
+    <span class="kw">return</span> <span class="st">f&quot;</span><span class="st">Offer: </span>{<span class="va">node_input</span>[<span class="st">&#x27;find_table&#x27;</span>]}<span class="st">, </span>{<span class="va">node_input</span>[<span class="st">&#x27;get_menu&#x27;</span>]}<span class="st">.</span><span class="st">&quot;</span>
+
+<span class="va">both</span> = <span class="fn">JoinNode</span>(<span class="va">name</span>=<span class="st">&quot;both&quot;</span>)
+<span class="va">flow</span> = <span class="fn">Workflow</span>(<span class="va">name</span>=<span class="st">&quot;group_dinner&quot;</span>, <span class="va">edges</span>=[
+    (<span class="va">START</span>, (<span class="va">find_table</span>, <span class="va">get_menu</span>)),
+    ((<span class="va">find_table</span>, <span class="va">get_menu</span>), <span class="va">both</span>),
+    (<span class="va">both</span>, <span class="va">offer</span>),
+])
+
+<span class="kw">async</span> <span class="df">def</span> <span class="fn">main</span>():
+    <span class="va">runner</span> = <span class="fn">InMemoryRunner</span>(<span class="va">node</span>=<span class="va">flow</span>, <span class="va">app_name</span>=<span class="st">&quot;dinner&quot;</span>)
+    <span class="va">events</span> = <span class="kw">await</span> <span class="va">runner</span>.<span class="fn">run_debug</span>(<span class="st">&quot;birthday dinner&quot;</span>, <span class="va">quiet</span>=<span class="df">True</span>)
+    <span class="fn">print</span>([<span class="va">e</span>.<span class="va">output</span> <span class="kw">for</span> <span class="va">e</span> <span class="df">in</span> <span class="va">events</span> <span class="kw">if</span> <span class="va">e</span>.<span class="va">output</span>][-<span class="nu">1</span>])
+
+<span class="va">asyncio</span>.<span class="fn">run</span>(<span class="fn">main</span>())</code></pre><p>In ADK a <code>Workflow</code> is a graph of edges, and a plain function can be a node. <code>JoinNode</code> waits for both branches. Swap a function for an agent where a step needs judgment. This one runs with no model and no API key.</p></div><div class="cl cl-a"><p class="who">AWS</p><p class="file">Terminal</p><pre><code>pip install strands-agents</code></pre><p class="file">wf_a.py</p><pre><code><span class="kw">from</span> <span class="va">strands</span> <span class="kw">import</span> <span class="va">Agent</span>
+<span class="kw">from</span> <span class="va">strands</span>.<span class="va">multiagent</span> <span class="kw">import</span> <span class="va">GraphBuilder</span>
+
+<span class="df">def</span> <span class="fn">agent</span>(<span class="va">name</span>, <span class="va">job</span>):
+    <span class="kw">return</span> <span class="fn">Agent</span>(<span class="va">name</span>=<span class="va">name</span>, <span class="va">system_prompt</span>=<span class="va">job</span>, <span class="va">callback_handler</span>=<span class="df">None</span>)
+
+<span class="va">builder</span> = <span class="fn">GraphBuilder</span>()
+<span class="va">builder</span>.<span class="fn">add_node</span>(<span class="fn">agent</span>(<span class="st">&quot;tables&quot;</span>, <span class="st">&quot;Find a table for the group.&quot;</span>), <span class="st">&quot;tables&quot;</span>)
+<span class="va">builder</span>.<span class="fn">add_node</span>(<span class="fn">agent</span>(<span class="st">&quot;menu&quot;</span>, <span class="st">&quot;Find a safe set menu.&quot;</span>), <span class="st">&quot;menu&quot;</span>)
+<span class="va">builder</span>.<span class="fn">add_node</span>(<span class="fn">agent</span>(<span class="st">&quot;offer&quot;</span>, <span class="st">&quot;Write one offer from what you are given.&quot;</span>), <span class="st">&quot;offer&quot;</span>)
+
+<span class="df">def</span> <span class="fn">both_done</span>(<span class="va">state</span>):
+    <span class="va">done</span> = {<span class="va">node</span>.<span class="va">node_id</span> <span class="kw">for</span> <span class="va">node</span> <span class="df">in</span> <span class="va">state</span>.<span class="va">completed_nodes</span>}
+    <span class="kw">return</span> {<span class="st">&quot;tables&quot;</span>, <span class="st">&quot;menu&quot;</span>} &lt;= <span class="va">done</span>
+
+<span class="va">builder</span>.<span class="fn">add_edge</span>(<span class="st">&quot;tables&quot;</span>, <span class="st">&quot;offer&quot;</span>, <span class="va">condition</span>=<span class="va">both_done</span>)
+<span class="va">builder</span>.<span class="fn">add_edge</span>(<span class="st">&quot;menu&quot;</span>, <span class="st">&quot;offer&quot;</span>, <span class="va">condition</span>=<span class="va">both_done</span>)
+<span class="va">builder</span>.<span class="fn">set_max_node_executions</span>(<span class="nu">10</span>)
+<span class="va">builder</span>.<span class="fn">set_execution_timeout</span>(<span class="nu">120</span>)
+
+<span class="va">result</span> = <span class="va">builder</span>.<span class="fn">build</span>()(<span class="st">&quot;Birthday dinner for eight under $250.&quot;</span>)
+<span class="fn">print</span>(<span class="va">result</span>.<span class="va">status</span>, [<span class="va">n</span>.<span class="va">node_id</span> <span class="kw">for</span> <span class="va">n</span> <span class="df">in</span> <span class="va">result</span>.<span class="va">execution_order</span>])</code></pre><p><code>GraphBuilder</code> connects agents. The <code>both_done</code> condition matters: without it, the offer can start after only one branch. Set a limit on node runs and on time. This needs your AWS credentials.</p></div><div class="cl cl-z"><p class="who">Azure</p><p class="file">Terminal</p><pre><code>pip install agent-framework</code></pre><p class="file">wf_z.py</p><pre><code><span class="kw">import</span> <span class="va">asyncio</span>
+
+<span class="kw">from</span> <span class="va">agent_framework</span> <span class="kw">import</span> <span class="va">WorkflowBuilder</span>, <span class="va">WorkflowContext</span>, <span class="va">executor</span>
+
+@<span class="fn">executor</span>(<span class="va">id</span>=<span class="st">&quot;start&quot;</span>)
+<span class="kw">async</span> <span class="df">def</span> <span class="fn">start</span>(<span class="va">request</span>: <span class="va">str</span>, <span class="va">ctx</span>: <span class="va">WorkflowContext</span>[<span class="va">str</span>]):
+    <span class="kw">await</span> <span class="va">ctx</span>.<span class="fn">send_message</span>(<span class="va">request</span>)
+
+@<span class="fn">executor</span>(<span class="va">id</span>=<span class="st">&quot;find_table&quot;</span>)
+<span class="kw">async</span> <span class="df">def</span> <span class="fn">find_table</span>(<span class="va">request</span>: <span class="va">str</span>, <span class="va">ctx</span>: <span class="va">WorkflowContext</span>[<span class="va">str</span>]):
+    <span class="kw">await</span> <span class="va">ctx</span>.<span class="fn">send_message</span>(<span class="st">&quot;Basil Lane has a table for 8&quot;</span>)
+
+@<span class="fn">executor</span>(<span class="va">id</span>=<span class="st">&quot;get_menu&quot;</span>)
+<span class="kw">async</span> <span class="df">def</span> <span class="fn">get_menu</span>(<span class="va">request</span>: <span class="va">str</span>, <span class="va">ctx</span>: <span class="va">WorkflowContext</span>[<span class="va">str</span>]):
+    <span class="kw">await</span> <span class="va">ctx</span>.<span class="fn">send_message</span>(<span class="st">&quot;set menu $26, nut-free option&quot;</span>)
+
+@<span class="fn">executor</span>(<span class="va">id</span>=<span class="st">&quot;offer&quot;</span>)
+<span class="kw">async</span> <span class="df">def</span> <span class="fn">offer</span>(<span class="va">parts</span>: <span class="va">list</span>[<span class="va">str</span>], <span class="va">ctx</span>: <span class="va">WorkflowContext</span>[<span class="df">None</span>, <span class="va">str</span>]):
+    <span class="kw">await</span> <span class="va">ctx</span>.<span class="fn">yield_output</span>(<span class="st">f&quot;</span><span class="st">Offer: </span>{<span class="st">&#x27;, &#x27;</span>.<span class="fn">join</span>(<span class="va">parts</span>)}<span class="st">.</span><span class="st">&quot;</span>)
+
+<span class="va">flow</span> = (<span class="fn">WorkflowBuilder</span>(<span class="va">start_executor</span>=<span class="va">start</span>, <span class="va">output_from</span>=[<span class="va">offer</span>])
+        .<span class="fn">add_fan_out_edges</span>(<span class="va">start</span>, [<span class="va">find_table</span>, <span class="va">get_menu</span>])
+        .<span class="fn">add_fan_in_edges</span>([<span class="va">find_table</span>, <span class="va">get_menu</span>], <span class="va">offer</span>)
+        .<span class="fn">build</span>())
+
+<span class="kw">async</span> <span class="df">def</span> <span class="fn">main</span>():
+    <span class="va">result</span> = <span class="kw">await</span> <span class="va">flow</span>.<span class="fn">run</span>(<span class="st">&quot;birthday dinner&quot;</span>)
+    <span class="fn">print</span>(<span class="va">result</span>.<span class="fn">get_outputs</span>()[-<span class="nu">1</span>])
+
+<span class="va">asyncio</span>.<span class="fn">run</span>(<span class="fn">main</span>())</code></pre><p><code>WorkflowBuilder</code> connects executors, which can be functions or agents. <em>Fan out</em> starts both, <em>fan in</em> waits for both and hands them over as a list. This one runs with no model and no API key.</p></div>
+
+<h2><span class="mk">6. Choosing a Tool</span></h2>
+<div class="table-wrap"><table>
+<tr><th>You need</th><th>Reach for</th></tr>
+<tr><td><strong>A few fixed steps</strong></td><td>Plain Python</td></tr>
+<tr><td><strong>Graphs, saved state, one cloud</strong></td><td>That cloud's toolkit</td></tr>
+<tr><td><strong>Graphs without tying to a cloud</strong></td><td><a href="https://docs.langchain.com/oss/python/langgraph/overview" target="_blank" rel="noopener">LangGraph</a></td></tr>
+<tr><td><strong>Role based teams</strong></td><td><a href="https://docs.crewai.com/" target="_blank" rel="noopener">CrewAI</a></td></tr>
+<tr><td><strong>Long jobs that must survive crashes</strong></td><td>A durable workflow service</td></tr>
+</table></div>
+
+<h2><span class="mk">7. When Something Looks Off</span></h2>
+<div class="table-wrap"><table>
+<tr><th>What you notice</th><th>Where to look first</th></tr>
+<tr><td><strong>The bill jumped</strong></td><td>A loop that keeps revising, or full history sent to every step</td></tr>
+<tr><td><strong>A booking happened twice</strong></td><td>A retry on a step that was not safe to repeat</td></tr>
+<tr><td><strong>Fine alone, odd side by side</strong></td><td>Two branches writing to the same data</td></tr>
+<tr><td><strong>The offer ignores the menu</strong></td><td>The join started before both branches finished</td></tr>
+<tr><td><strong>A restart sent the email again</strong></td><td>Progress was not saved after each step</td></tr>
+<tr><td><strong>A simple request takes many turns</strong></td><td>A model is choosing an order you could have written</td></tr>
+</table></div>
+
+<h2><span class="mk">8. Real-World Example</span></h2>
+<p>Say a company screens job applications.</p>
+<div class="table-wrap"><table>
+<tr><th>Step</th><th>Kind</th></tr>
+<tr><td><strong>Read each file</strong></td><td>Fixed, many side by side</td></tr>
+<tr><td><strong>Check the required items</strong></td><td>Code</td></tr>
+<tr><td><strong>Summarise the experience</strong></td><td>Agent</td></tr>
+<tr><td><strong>Check the summary against the file</strong></td><td>A second agent, looping at most twice</td></tr>
+<tr><td><strong>Decide who to interview</strong></td><td>A person</td></tr>
+</table></div>
+
+<h2><span class="mk">9. Explain It Like I'm New</span></h2>
+<p>Think of the person running a wedding day.</p>
+<div class="gfx map"><div><span>Flowers and food at once</span><i>&darr;</i><b>Side by side</b></div><div><span>Vows, then cake</span><i>&darr;</i><b>In order</b></div><div><span>Caterer is late</span><i>&darr;</i><b>Retry or change plan</b></div><div><span>The running sheet</span><i>&darr;</i><b>State and trace</b></div></div>
+
+<h2><span class="mk">10. Where the Clouds Fit In</span></h2>
+<div class="table-wrap clouds"><table><tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr><tr><td><strong>Graph in code</strong></td><td><a href="https://adk.dev/workflows/" target="_blank" rel="noopener">ADK workflows</a></td><td><a href="https://strandsagents.com/docs/user-guide/concepts/multi-agent/graph/" target="_blank" rel="noopener">Strands Graph</a></td><td><a href="https://learn.microsoft.com/en-us/agent-framework/workflows/" target="_blank" rel="noopener">Agent Framework workflows</a></td></tr><tr><td><strong>Managed workflow service</strong></td><td>Google Cloud Workflows</td><td>AWS Step Functions</td><td>Azure Logic Apps, Durable Functions</td></tr></table></div>
+
+<h2><span class="mk">11. Summary Table</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Idea</th><th>In one line</th><th>Watch out for</th></tr>
+<tr><td><strong>Orchestrator</strong></td><td>Runs the steps</td><td>Doing the agent's thinking</td></tr>
+<tr><td><strong>Fixed or model led</strong></td><td>Who picks the order</td><td>Flexibility you don't need</td></tr>
+<tr><td><strong>Side by side</strong></td><td>Saves time</td><td>Shared data changing</td></tr>
+<tr><td><strong>Retry</strong></td><td>Survives brief faults</td><td>Acting twice</td></tr>
+<tr><td><strong>Limits</strong></td><td>Every loop ends</td><td>Silent overruns</td></tr>
+</table></div>
+
+<h2><span class="mk">12. Key Takeaways</span></h2>
+<ul>
+<li>If you know the order, write it in code.</li>
+<li>Run independent steps together.</li>
+<li>Give every step a time limit and every loop an exit.</li>
+<li>Check results between steps.</li>
+<li>Start in plain Python and add a framework when it saves work.</li>
+</ul>
+
+<h2><span class="mk">What Is Next?</span></h2>
+<p>That is the last building block. The final lesson helps you pick your own first project.</p>
+
+<hr class="section-divider">
+<h2><span class="mk">Sources</span></h2>
+<ul>
+<li><a href="https://adk.dev/workflows/" target="_blank" rel="noopener">Workflows</a>, ADK docs.</li>
+<li><a href="https://strandsagents.com/docs/user-guide/concepts/multi-agent/graph/" target="_blank" rel="noopener">Graph</a>, Strands Agents docs.</li>
+<li><a href="https://learn.microsoft.com/en-us/agent-framework/workflows/" target="_blank" rel="noopener">Workflows</a>, Microsoft Agent Framework docs.</li>
+</ul>
+<p>All four examples were run on a laptop on 31 December 2026. The Strands graph used a stand-in model.</p>
+<div class="lesson-nav"><a href="../agent-skills/">&larr; Lesson 17</a><a href="../your-first-project/">Lesson 19 &rarr;</a></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+<script>
+(function(){
+  var B=[].slice.call(document.querySelectorAll('.pick button')), pick=document.querySelector('.pick');
+  function set(c){document.body.setAttribute('data-cloud',c);B.forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-c')===c)});
+    try{localStorage.setItem('course-cloud',c)}catch(e){}}
+  var q=(location.search.match(/cloud=([gaz])/)||[])[1], s;
+  try{s=localStorage.getItem('course-cloud')}catch(e){}
+  set(q||(/^[gaz]$/.test(s)?s:'g'));
+  B.forEach(function(b){b.onclick=function(){
+    // keep the reader's place while blocks above change height
+    var at=[].slice.call(document.querySelectorAll('h2')).filter(function(h){return h.getBoundingClientRect().top<120}).pop();
+    var y=at&&at.getBoundingClientRect().top;
+    set(b.getAttribute('data-c'));
+    if(at&&pick.getBoundingClientRect().top<=1)window.scrollBy({top:at.getBoundingClientRect().top-y,behavior:'instant'})}});
+})();
+
+(function(){
+  var $=function(i){return document.getElementById(i)}, m=0, f=0;
+  function show(){var menu=f?7:3, jobs=[['Find table',0,4],['Find menu',m?0:4,menu]];var join=m?Math.max(4,menu):4+menu;jobs.push(['Write offer',join,2]);var end=join+2;
+    $('tr').innerHTML=jobs.map(function(j){return '<div><b>'+j[0]+'</b><span style="display:block"><i class="'+(f&&j[0]==='Find menu'?'slow':'')+'" style="margin-left:'+(j[1]/16*100)+'%;width:'+(j[2]/16*100)+'%"></i></span><span>'+j[2]+'s</span></div>'}).join('');
+    $('tot').textContent='Finished in '+end+' seconds'+(f?', including one retry of the menu step.':'.');
+    [].forEach.call($('mode').children,function(b,k){b.setAttribute('aria-pressed',k===m)});$('fl').setAttribute('aria-pressed',!!f)}
+  $('mode').onclick=function(e){var d=e.target.getAttribute('data-m');if(d!==null){m=+d;show()}};$('fl').onclick=function(){f^=1;show()};show();
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>

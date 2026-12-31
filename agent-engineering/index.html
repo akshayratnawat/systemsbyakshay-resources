@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Engineering Course | @systemsbyakshay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/brand.css">
+<style>
+  body { padding: 60px 40px; max-width: 800px; margin: 0 auto; }
+
+  .back { font-size: 14px; color: #6e6a64; margin-bottom: 32px; display: inline-block; }
+  .back:hover { color: #2563eb; }
+
+  .header { margin-bottom: 48px; }
+  .header .series-tag { display: inline-block; background: rgba(37,99,235,0.08); color: #2563eb; font-size: 13px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; padding: 6px 16px; border-radius: 40px; margin-bottom: 16px; }
+  .header h1 { font-size: 36px; font-weight: 800; color: #0a0a0a; margin-bottom: 12px; }
+  .header p { font-size: 17px; color: #6e6a64; max-width: 600px; line-height: 1.7; }
+
+  .resource-list { display: flex; flex-direction: column; gap: 14px; }
+
+  .resource-card {
+    display: flex; align-items: center; gap: 24px;
+    background: white; border: 1px solid #e8e4dc; border-radius: 16px;
+    padding: 24px 28px; transition: box-shadow 0.2s, border-color 0.2s;
+    text-decoration: none; color: inherit;
+  }
+  .resource-card:hover { border-color: #2563eb; box-shadow: 0 4px 20px rgba(37,99,235,0.08); text-decoration: none; }
+
+  .resource-icon { font-size: 32px; min-width: 44px; text-align: center; }
+  .resource-info { flex: 1; }
+  .resource-info h3 { font-size: 18px; font-weight: 700; color: #0a0a0a; margin-bottom: 4px; }
+  .resource-info p { font-size: 14px; color: #6e6a64; margin: 0; line-height: 1.5; }
+  .resource-arrow { font-size: 18px; color: #ccc; }
+
+  .empty-state { background: rgba(0,0,0,0.02); border: 1px dashed #ddd; border-radius: 16px; padding: 40px; text-align: center; color: #999; font-size: 15px; }
+
+  .footer { text-align: center; margin-top: 64px; padding-top: 24px; border-top: 1px solid #e8e4dc; color: #6e6a64; font-size: 14px; }
+
+  h2 { font-size: 22px; font-weight: 800; color: #0a0a0a; margin: 44px 0 4px; }
+  .how { margin: 12px 0 0 20px; font-size: 15px; color: #1a1a1a; } .how li { margin-bottom: 10px; }
+  .part { font-size: 15px; color: #6e6a64; margin-bottom: 16px; }
+  .num { font-size: 20px; font-weight: 800; color: #2563eb; }
+  div.resource-card { background: transparent; }
+  div.resource-card:hover { border-color: #e8e4dc; box-shadow: none; }
+  div.resource-card .num { color: #6e6a64; }
+  .soon { font-size: 13px; color: #6e6a64; white-space: nowrap; }
+  @media (max-width: 560px) { body { padding: 40px 16px; } .resource-card { padding: 18px 16px; gap: 14px; } .soon { display: none; } }
+</style>
+</head>
+<body>
+
+<a href="../" class="back">← All Resources</a>
+
+<div class="header">
+  <div class="series-tag">Free Course</div>
+  <h1>Agent Engineering, From the Loop Up</h1>
+  <p>Build one agent, a dinner booker, from a 30-line loop to something you would trust in production. Every lesson has animations you can play with. You need basic Python and some curiosity.</p>
+</div>
+
+<h2>How this course teaches</h2>
+<ul class="how">
+  <li><strong>Everyday picture first, code second.</strong> Booking a dinner table explains the agent loop faster than a class diagram does.</li>
+  <li><strong>Ideas that outlast the tools.</strong> You build the loop by hand before you meet a framework, so a new framework is just new names for things you know.</li>
+  <li><strong>Official docs for the details.</strong> Setup steps and API options go stale. Lessons teach the idea, then send you to the page its makers keep up to date.</li>
+  <li><strong>What it costs, every time.</strong> Each choice comes with its price and the case where you should skip it.</li>
+</ul>
+
+<h2>Part 1: The Loop</h2>
+<p class="part">What happens between a goal and a result.</p>
+<div class="resource-list">
+  <a href="what-makes-it-an-agent/" class="resource-card"><div class="resource-icon num">1</div><div class="resource-info"><h3>What Makes It an Agent?</h3><p>What an agent is, how it differs from a chatbot, and when you don't need one.</p></div><div class="resource-arrow">→</div></a>
+  <a href="how-the-model-decides/" class="resource-card"><div class="resource-icon num">2</div><div class="resource-info"><h3>How the Model Makes Decisions</h3><p>What the model really sees, why it picks one action over another, and how to choose a model for a step.</p></div><div class="resource-arrow">→</div></a>
+  <a href="tools/" class="resource-card"><div class="resource-icon num">3</div><div class="resource-info"><h3>Designing Tools an Agent Can Use</h3><p>Names, inputs, outputs and error messages that a model can use without guessing.</p></div><div class="resource-arrow">→</div></a>
+  <a href="agentic-design-patterns/" class="resource-card"><div class="resource-icon num">4</div><div class="resource-info"><h3>Agentic Design Patterns</h3><p>Fixed paths, step by step loops, planning and checking, and how to choose.</p></div><div class="resource-arrow">→</div></a>
+  <a href="memory-and-context/" class="resource-card"><div class="resource-icon num">5</div><div class="resource-info"><h3>Memory and Context</h3><p>What goes into each call, what gets saved for later, and what can go wrong.</p></div><div class="resource-arrow">→</div></a>
+  <a href="planning-and-reasoning/" class="resource-card"><div class="resource-icon num">6</div><div class="resource-info"><h3>Planning and Reasoning</h3><p>Breaking a goal into jobs, repairing a plan and choosing how hard to think.</p></div><div class="resource-arrow">→</div></a>
+</div>
+
+<h2>Part 2: Shapes of Control</h2>
+<p class="part">How to arrange the work once one loop is not enough.</p>
+<div class="resource-list">
+  <a href="multi-agent-systems/" class="resource-card"><div class="resource-icon num">7</div><div class="resource-info"><h3>Multi-Agent Systems</h3><p>When to use more than one agent, how they hand work over, and how teams fail.</p></div><div class="resource-arrow">→</div></a>
+  <a href="agentic-rag/" class="resource-card"><div class="resource-icon num">8</div><div class="resource-info"><h3>Agentic RAG</h3><p>Searching, judging what came back, and searching again before answering.</p></div><div class="resource-arrow">→</div></a>
+</div>
+
+<h2>Part 3: Earning Trust</h2>
+<p class="part">Proving it works, and limiting the damage when it doesn't.</p>
+<div class="resource-list">
+  <a href="testing-agents/" class="resource-card"><div class="resource-icon num">9</div><div class="resource-info"><h3>Testing Agents Before Your Users Do</h3><p>Test cases, checks on the path as well as the answer, and judges you can trust.</p></div><div class="resource-arrow">→</div></a>
+  <a href="guardrails-and-safety/" class="resource-card"><div class="resource-icon num">10</div><div class="resource-info"><h3>Guardrails and Safety</h3><p>Prompt injection, least access, approvals and limits that live in code.</p></div><div class="resource-arrow">→</div></a>
+</div>
+
+<h2>Part 4: Build and Ship</h2>
+<p class="part">The dinner agent, running for real on Google Cloud, AWS or Azure.</p>
+<div class="resource-list">
+  <a href="demo-to-real-users/" class="resource-card"><div class="resource-icon num">11</div><div class="resource-info"><h3>From Demo to Real Users</h3><p>Eval gates, gradual rollout, traces, cost limits and a way back.</p></div><div class="resource-arrow">→</div></a>
+  <a href="first-cloud-agent/" class="resource-card"><div class="resource-icon num">12</div><div class="resource-info"><h3>Your First Cloud Agent</h3><p>Set up, write, run, deploy and clean up a small agent on Google Cloud, AWS or Azure.</p></div><div class="resource-arrow">→</div></a>
+  <a href="building-the-dinner-agent/" class="resource-card"><div class="resource-icon num">13</div><div class="resource-info"><h3>Building the Dinner Agent</h3><p>More tools, an order enforced in code, a yes before booking and a test set, on any of three clouds.</p></div><div class="resource-arrow">→</div></a>
+</div>
+
+<h2>Part 5: Connecting Agents</h2>
+<p class="part">The standards that let agents, tools and codebases work together.</p>
+<div class="resource-list">
+  <a href="mcp-and-a2a/" class="resource-card"><div class="resource-icon num">14</div><div class="resource-info"><h3>MCP and A2A</h3><p>Connecting agents to tools and to other agents, with a small server you can run.</p></div><div class="resource-arrow">→</div></a>
+  <a href="agents-md/" class="resource-card"><div class="resource-icon num">15</div><div class="resource-info"><h3>AGENTS.md</h3><p>The rules a coding agent cannot guess, written where it will find them.</p></div><div class="resource-arrow">→</div></a>
+  <a href="mcp-in-depth/" class="resource-card"><div class="resource-icon num">16</div><div class="resource-info"><h3>MCP in Depth</h3><p>The messages on the wire, what tools cost in context, when a command line is enough, and risks.</p></div><div class="resource-arrow">→</div></a>
+  <a href="agent-skills/" class="resource-card"><div class="resource-icon num">17</div><div class="resource-info"><h3>Agent Skills</h3><p>Know-how packaged in folders and loaded only when needed.</p></div><div class="resource-arrow">→</div></a>
+</div>
+
+<h2>Part 6: The Bigger Picture</h2>
+<p class="part">Running several agents well, and what to do after the course.</p>
+<div class="resource-list">
+  <a href="orchestrators/" class="resource-card"><div class="resource-icon num">18</div><div class="resource-info"><h3>Orchestrators</h3><p>Who runs what, in what order, and what happens when a step fails.</p></div><div class="resource-arrow">→</div></a>
+  <a href="your-first-project/" class="resource-card"><div class="resource-icon num">19</div><div class="resource-info"><h3>Your First Project</h3><p>A first real project, a checklist and how to keep up.</p></div><div class="resource-arrow">→</div></a>
+</div>
+
+<div class="footer">
+  <p>Built by <strong>@systemsbyakshay</strong></p>
+  <p>Follow on <a href="https://instagram.com/systemsbyakshay">Instagram</a> for new lessons</p>
+</div>
+
+</body>
+</html>

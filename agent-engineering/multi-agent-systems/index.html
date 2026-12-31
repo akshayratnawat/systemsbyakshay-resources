@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-Agent Systems | @systemsbyakshay</title>
+<meta name="description" content="Lesson 7 of the agent engineering course: when to use more than one agent, the common shapes, writing handoff briefs, failures, cost and A2A.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds td{vertical-align:top}@media(max-width:560px){.clouds th,.clouds td{font-size:12px!important;padding:8px 4px!important}.clouds code{font-size:9.5px;padding:2px 1px;letter-spacing:-.02em}.clouds th{letter-spacing:0}}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.two>div.yes{border-top:6px solid #16a34a}.two>div.not{border-top:6px solid #d97706}
+  .two h4{font-size:15px;margin:0 0 8px}.two ul{margin:0 0 0 18px}.two li{font-size:13.5px;line-height:1.5;margin-bottom:6px}
+  .toks{display:flex;flex-wrap:wrap;gap:4px}.toks span{font:500 15px 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:#dbe6ff;white-space:pre}
+  .toks span:nth-child(3n+2){background:#ffe98a}.toks span:nth-child(3n){background:#d3f0dc}
+  .bars{margin-top:14px}.bar{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:8px;font-size:13.5px}
+  .bar i{display:block;height:16px;border-radius:5px;background:#2563eb;transition:width .4s}.bar.cut i{background:#d6d1c7}.bar.cut{color:#8a867f}.bar b{text-align:right;font-size:13px}
+  .sentence{font:600 16px/1.7 'JetBrains Mono',monospace;background:#f9f8f4;border:1px solid #e8e4dc;border-radius:10px;padding:12px;margin-bottom:6px;min-height:54px}
+  .win{display:flex;height:42px;border-radius:10px;overflow:hidden;background:#f1eee7;border:2px solid #0a0a0a;margin:10px 0}.win i{display:block;transition:width .3s}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+  .att{display:flex;flex-wrap:wrap;gap:6px}.att span{padding:7px 10px;border-radius:8px;font-size:15px;border:1px solid #e8e4dc}
+  .think{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.think>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px;text-align:center}
+  .think em{display:block;font-style:normal;font-weight:700;margin-bottom:8px}.think small{display:block;font-size:13px;line-height:1.45;color:#55514b}
+  .think b{display:inline-block;margin-top:8px;font-size:12px;border-radius:99px;padding:3px 10px;background:#f1eee7}.think .win2{border-color:#16a34a;background:#e6f6ea}.think .win2 b{background:#16a34a;color:#fff}
+  .six{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.six>div{background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:11px 12px}
+  .six b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin-bottom:4px}.six span{font-size:13.5px;line-height:1.5;display:block}
+  input[type=range]{width:100%}.fig label{display:block;font-size:14px;margin:8px 0 2px}
+  @media(max-width:560px){.two,.think,.six{grid-template-columns:1fr}.bar{grid-template-columns:96px minmax(0,1fr) 42px}}
+  .msgbox{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:96px}
+  .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.who div{border:2px solid #e8e4dc;border-radius:10px;padding:8px;text-align:center;font-weight:700;font-size:13.5px;transition:background .25s,border-color .25s}
+  .who div.on{background:#ffe98a;border-color:#0a0a0a}
+  .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.par>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px}.par h4{margin:0 0 8px;font-size:15px}
+  .par span{display:block;border-radius:8px;background:#dbe6ff;font-size:13px;padding:7px 9px;margin-bottom:6px}.par .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.par p{font-size:13.5px}
+  .cnt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cnt div{border:2px solid #e8e4dc;border-radius:12px;padding:10px;text-align:center;font-size:13.5px}.cnt b{display:block;font-size:30px}.cnt .ok{border-color:#16a34a;background:#e6f6ea}
+  @media(max-width:560px){.par{grid-template-columns:1fr}.who div{font-size:12px}}
+  .gfx.cards:has(>div:nth-child(4)),.gfx.map:has(>div:nth-child(4)){grid-template-columns:1fr 1fr}
+  @media(max-width:560px){.gfx.cards:has(>div:nth-child(4)){grid-template-columns:1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 62px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.code b{background:#eceae4}.tl li.check b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .wbar{display:flex;height:34px;border:2px solid #0a0a0a;border-radius:10px;overflow:hidden;background:#fff;margin:10px 0 4px}
+  .wbar span{display:block;transition:width .3s}.wbar .s0{background:#0a0a0a}.wbar .s1{background:#2563eb}.wbar .s2{background:#ffe98a}.wbar .s3{background:#22a06b}
+  .key{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;margin-bottom:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;border:1px solid #0a0a0a}
+  .ans{border:2px solid #e8e4dc;border-radius:10px;padding:10px;font-size:14px;font-weight:700;background:#fff}.ans.ok{border-color:#22a06b}.ans.no{border-color:#d97706;background:#fff4e2}
+  @media(prefers-reduced-motion:reduce){.wbar span{transition:none}}
+  .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+  .job{border:2px solid #e8e4dc;border-radius:12px;padding:10px;background:#fff;font-size:13.5px;line-height:1.4}.job b{display:block;font-size:14.5px}.job small{color:#6e6a64;display:block}
+  .job em{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:inline-block;margin-top:6px;border-radius:6px;padding:1px 7px;background:#eceae4}
+  .job.ready{border-color:#2563eb}.job.ready em{background:#dbe6ff}.job.done{border-color:#22a06b}.job.done em{background:#d8f0dd}.job.redo{border-color:#d97706;background:#fff4e2}.job.redo em{background:#ffe98a}
+  @media(max-width:560px){.board{grid-template-columns:1fr 1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 92px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.lead b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.chk label{display:flex;gap:8px;align-items:center;border:2px solid #e8e4dc;border-radius:10px;padding:8px 10px;background:#fff;font-size:14px;font-weight:700;margin:0}
+  .brief{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:100px;margin-bottom:10px}
+  @media(max-width:560px){.chk{grid-template-columns:1fr}.tl b{flex-basis:74px;font-size:10px}}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 7</div>
+  <h1>Multi-Agent Systems</h1>
+  <div class="sub">When one agent should become a team, and how to keep it working.</div>
+  <div class="byline">About 12 minutes &middot; No API key needed</div>
+</div>
+
+<h2><span class="mk">Introduction</span></h2>
+<p>Sam's birthday plan has grown: dinner, cake, film, invites, then trains home. One agent now holds every tool, every rule and every search result, and its context is filling with restaurant reviews while it tries to compare film times.</p>
+<p>A tempting fix is to give the food to one agent and the film to another. Sometimes that works very well. Sometimes it only adds cost and confusion. This lesson is about telling the two apart.</p>
+
+<h2><span class="mk">1. What Is a Multi-Agent System?</span></h2>
+<p><mark>Several agents, each with its own instructions, tools and context, working toward one goal.</mark></p>
+<div class="gfx two"><div><h4>One agent</h4><p>One context holds everything. Simple to build and follow.</p></div><div class="yes"><h4>A team</h4><p>Each agent sees only its own job. Something has to pass work and facts between them.</p></div></div>
+
+<h2><span class="mk">2. What a Team Costs</span></h2>
+<p>Every agent reads its own instructions and tools, and the coordinator reads everyone's answers. Anthropic <a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">reported</a> that in their data, agents used about 4 times the tokens of a chat, and multi-agent systems about 15 times. Their research system did much better on broad searches, and they note it suits work valuable enough to pay for that.</p>
+<p><strong>Ways to keep it down:</strong> smaller models for simple helpers, short replies, a cap on how many helpers may start, and a single agent for easy requests.</p>
+
+<h2><span class="mk">3. Try One Agent First</span></h2>
+<p>Split when you can name the reason:</p>
+<div class="gfx cards"><div class=""><h4>Separate context</h4><p>A side job produces piles of text the main job never needs</p><small>Keeps focus</small></div><div class=""><h4>Parallel work</h4><p>Several searches that do not depend on each other</p><small>Saves time</small></div><div class=""><h4>Different permissions</h4><p>The agent that reads web pages should not be able to pay</p><small>Limits damage</small></div><div class=""><h4>Different skills</h4><p>A step needs its own instructions, tools or a different model</p><small>Better fit</small></div></div>
+<p>Stay with one agent when the steps lean on each other, or when every helper would need the same facts anyway. "It feels more like a real team" is not a reason.</p>
+
+<h2><span class="mk">4. Write a Proper Brief</span></h2>
+<p>A helper starts with an empty context. It knows nothing about Sam, the budget or what you said earlier. <strong>Whatever is not in the brief does not exist for it.</strong> Remove a line and see:</p>
+<div class="fig">
+  <div class="fig-title">The brief to the food agent</div>
+  <p class="fig-note">Untick a line.</p>
+  <div class="chk" id="chk"></div>
+  <div class="brief" id="brief"></div>
+  <div class="ans" id="ans" aria-live="polite"></div>
+</div>
+<p>A good brief has the goal, the facts that matter, the limits, which tools to use, what not to do, and what to send back. Ask for a <strong>fixed shape</strong> in reply, such as choice and cost, so your code can check it.</p>
+
+<h2><span class="mk">5. The Common Shapes</span></h2>
+<div class="fig">
+  <div class="fig-title">Same birthday, different teams</div>
+  <p class="fig-note">Pick a shape to see who talks to whom.</p>
+  <div class="ctrls" id="shapes"></div>
+  <ul class="tl" id="tl"></ul>
+  <p id="verdict" aria-live="polite" style="margin:8px 0 0;font-weight:700"></p>
+</div>
+<div class="table-wrap"><table>
+<tr><th>Shape</th><th>How it works</th><th>Good for</th><th>Watch out for</th></tr>
+<tr><td><strong>Coordinator and helpers</strong></td><td>One agent hands out jobs and combines the answers</td><td>Most cases</td><td>The coordinator becomes the weak point</td></tr>
+<tr><td><strong>Pipeline</strong></td><td>Each agent passes its output to the next</td><td>Fixed stages</td><td>An early mistake travels down</td></tr>
+<tr><td><strong>Parallel and merge</strong></td><td>Helpers work at once, then results are joined</td><td>Research, comparisons</td><td>Duplicate or clashing answers</td></tr>
+<tr><td><strong>Handoff</strong></td><td>The conversation moves to a specialist</td><td>Support desks</td><td>Being passed around in circles</td></tr>
+<tr><td><strong>Debate or judge</strong></td><td>Several answers, one picks or merges</td><td>Hard calls worth the cost</td><td>Many times the tokens</td></tr>
+</table></div>
+<p><strong>Start with a coordinator.</strong> One place decides, one place talks to the user, and you have one place to look when it goes wrong.</p>
+
+<h2><span class="mk">6. Who Owns What</span></h2>
+<p>Agents share work through messages, or through a shared record such as a plan file or a database row. Either way, give each item <strong>one owner who may change it</strong>.</p>
+<div class="gfx steps"><div class="n "><i>1</i>Food agent proposes a table</div><u>&darr;</u><div class="n "><i>2</i>Film agent proposes a show</div><u>&darr;</u><div class="n q"><i>3</i>Coordinator checks both against the budget</div><u>&darr;</u><div class="n end"><i>4</i>Only the coordinator books, after you say yes</div></div>
+<p>If two agents can both book, sooner or later you get two bookings.</p>
+
+<h2><span class="mk">7. How Teams Fail</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Failure</th><th>What you see</th><th>Protection</th></tr>
+<tr><td><strong>Lost detail</strong></td><td>The allergy vanishes between agents</td><td>Put hard limits in every brief</td></tr>
+<tr><td><strong>Ping-pong</strong></td><td>Two agents keep handing work back</td><td>A limit on handoffs</td></tr>
+<tr><td><strong>Waiting on each other</strong></td><td>Nothing moves</td><td>Clear order, timeouts</td></tr>
+<tr><td><strong>Same work twice</strong></td><td>Two agents search the same thing</td><td>Clear boundaries per job</td></tr>
+<tr><td><strong>Clashing actions</strong></td><td>Two tables booked</td><td>One owner for each action</td></tr>
+<tr><td><strong>Confident relay</strong></td><td>A helper guesses and others treat it as fact</td><td>Return evidence, and check it</td></tr>
+<tr><td><strong>No idea who did it</strong></td><td>A wrong result with no trail</td><td>Log every message with a run ID</td></tr>
+</table></div>
+
+<h2><span class="mk">8. Agents Across Teams and Companies</span></h2>
+<p>Inside one program, a helper can simply be called like a tool, as in lesson 3. When the other agent belongs to another team or company, you need a shared way to find it, give it a task and follow progress. The <strong>Agent2Agent (A2A) protocol</strong> is an open standard for that. MCP connects an agent to tools; A2A connects an agent to another agent. It gets its own lesson later.</p>
+
+<h2><span class="mk">9. A Small Example in Python</span></h2>
+<p>A coordinator sends two briefs at once, checks the budget, and refuses a brief with gaps.</p>
+<pre><code><span class="cm"># A coordinator writes a brief for each helper, runs them side by side</span>
+<span class="cm"># and checks what comes back. The helpers stand in for real agents.</span>
+<span class="kw">from</span> <span class="va">concurrent</span>.<span class="va">futures</span> <span class="kw">import</span> <span class="va">ThreadPoolExecutor</span>
+
+<span class="va">REQUIRED</span> = [<span class="st">&quot;goal&quot;</span>, <span class="st">&quot;people&quot;</span>, <span class="st">&quot;limits&quot;</span>, <span class="st">&quot;reply_with&quot;</span>]
+
+<span class="df">def</span> <span class="fn">food_agent</span>(<span class="va">brief</span>):
+    <span class="va">safe</span> = <span class="st">&quot;no nuts&quot;</span> <span class="df">in</span> <span class="va">brief</span>[<span class="st">&quot;limits&quot;</span>]
+    <span class="kw">return</span> {<span class="st">&quot;choice&quot;</span>: <span class="st">&quot;Basil Lane&quot;</span> <span class="kw">if</span> <span class="va">safe</span> <span class="kw">else</span> <span class="st">&quot;Olive House&quot;</span>, <span class="st">&quot;cost&quot;</span>: <span class="nu">160</span>}
+
+<span class="df">def</span> <span class="fn">film_agent</span>(<span class="va">brief</span>):
+    <span class="kw">return</span> {<span class="st">&quot;choice&quot;</span>: <span class="st">&quot;9:45 show&quot;</span>, <span class="st">&quot;cost&quot;</span>: <span class="nu">72</span>}
+
+<span class="df">def</span> <span class="fn">delegate</span>(<span class="va">agent</span>, <span class="va">brief</span>):
+    <span class="va">missing</span> = [<span class="va">key</span> <span class="kw">for</span> <span class="va">key</span> <span class="df">in</span> <span class="va">REQUIRED</span> <span class="kw">if</span> <span class="kw">not</span> <span class="va">brief</span>.<span class="fn">get</span>(<span class="va">key</span>)]
+    <span class="kw">if</span> <span class="va">missing</span>:
+        <span class="kw">raise</span> <span class="fn">ValueError</span>(<span class="st">f&quot;</span>{<span class="va">agent</span>.<span class="va">__name__</span>}<span class="st">: brief is missing </span>{<span class="va">missing</span>}<span class="st">&quot;</span>)
+    <span class="kw">return</span> <span class="fn">agent</span>(<span class="va">brief</span>)
+
+<span class="va">shared</span> = {<span class="st">&quot;people&quot;</span>: <span class="nu">8</span>, <span class="st">&quot;limits&quot;</span>: [<span class="st">&quot;no nuts&quot;</span>], <span class="st">&quot;reply_with&quot;</span>: <span class="st">&quot;choice, cost&quot;</span>}
+<span class="va">work</span> = [(<span class="va">food_agent</span>, {**<span class="va">shared</span>, <span class="st">&quot;goal&quot;</span>: <span class="st">&quot;pick dinner&quot;</span>}),
+        (<span class="va">film_agent</span>, {**<span class="va">shared</span>, <span class="st">&quot;goal&quot;</span>: <span class="st">&quot;pick a film&quot;</span>})]
+
+<span class="kw">with</span> <span class="fn">ThreadPoolExecutor</span>() <span class="kw">as</span> <span class="va">pool</span>:
+    <span class="va">results</span> = <span class="fn">list</span>(<span class="va">pool</span>.<span class="fn">map</span>(<span class="df">lambda</span> <span class="va">job</span>: <span class="fn">delegate</span>(*<span class="va">job</span>), <span class="va">work</span>))
+
+<span class="kw">for</span> <span class="va">result</span> <span class="df">in</span> <span class="va">results</span>:
+    <span class="fn">print</span>(<span class="va">result</span>[<span class="st">&quot;choice&quot;</span>], <span class="va">result</span>[<span class="st">&quot;cost&quot;</span>])
+<span class="va">total</span> = <span class="fn">sum</span>(<span class="va">result</span>[<span class="st">&quot;cost&quot;</span>] <span class="kw">for</span> <span class="va">result</span> <span class="df">in</span> <span class="va">results</span>)
+<span class="fn">print</span>(<span class="st">f&quot;</span><span class="st">Total $</span>{<span class="va">total</span>}<span class="st"> of $250:</span><span class="st">&quot;</span>, <span class="st">&quot;ok&quot;</span> <span class="kw">if</span> <span class="va">total</span> &lt;= <span class="nu">250</span> <span class="kw">else</span> <span class="st">&quot;over, replan&quot;</span>)
+
+<span class="kw">try</span>:
+    <span class="fn">delegate</span>(<span class="va">food_agent</span>, {<span class="st">&quot;goal&quot;</span>: <span class="st">&quot;pick dinner&quot;</span>})
+<span class="kw">except</span> <span class="va">ValueError</span> <span class="kw">as</span> <span class="va">error</span>:
+    <span class="fn">print</span>(<span class="va">error</span>)</code></pre>
+<p>Dinner and film come back together, the total of $232 passes, and the last brief is rejected with the missing lines named. Catching that in code is far cheaper than finding it in a booking.</p>
+
+<h2><span class="mk">10. Real-World Example</span></h2>
+<p>A weekly school newsletter.</p>
+<div class="table-wrap"><table>
+<tr><th>Agent</th><th>Receives</th><th>Sends back</th></tr>
+<tr><td><strong>Coordinator</strong></td><td>Notes from teachers</td><td>The draft, for the head to approve</td></tr>
+<tr><td><strong>Events helper</strong></td><td>The school calendar</td><td>Dates, each with its source</td></tr>
+<tr><td><strong>Writing helper</strong></td><td>Notes and dates</td><td>Short articles</td></tr>
+<tr><td><strong>Checking helper</strong></td><td>Articles and dates</td><td>A list of mismatches and missing consent for photos</td></tr>
+</table></div>
+<p>Only a person presses send.</p>
+
+<h2><span class="mk">11. Explain It Like I'm New</span></h2>
+<p>Think about a restaurant kitchen.</p>
+<div class="gfx map"><div><span>The head chef calls the orders</span><i>&darr;</i><b>Coordinator</b></div><div><span>One cook does grill, one does salad</span><i>&darr;</i><b>Helpers</b></div><div><span>The order ticket says "no nuts"</span><i>&darr;</i><b>Brief</b></div><div><span>The chef checks the plate</span><i>&darr;</i><b>Check</b></div></div>
+<p>For one sandwich at home, you do not hire a kitchen.</p>
+
+<h2><span class="mk">12. Where the Clouds Fit In</span></h2>
+<p>All three support teams of agents and the A2A standard.</p>
+<div class="table-wrap clouds"><table>
+<tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr>
+<tr><td><strong>Build a team</strong></td><td><a href="https://adk.dev/workflows/collaboration/" target="_blank" rel="noopener">Collaborative workflows</a> in ADK</td><td><a href="https://strandsagents.com/1.x/documentation/docs/user-guide/concepts/multi-agent/multi-agent-patterns" target="_blank" rel="noopener">Multi-agent patterns</a> in Strands</td><td><a href="https://learn.microsoft.com/agent-framework/workflows/orchestrations" target="_blank" rel="noopener">Orchestrations</a> in Agent Framework</td></tr>
+<tr><td><strong>Talk over A2A</strong></td><td><a href="https://adk.dev/a2a/intro/" target="_blank" rel="noopener">A2A in ADK</a></td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-a2a.html" target="_blank" rel="noopener">A2A on AgentCore Runtime</a></td><td><a href="https://learn.microsoft.com/en-us/agent-framework/integrations/a2a" target="_blank" rel="noopener">A2A in Agent Framework</a></td></tr>
+</table></div>
+
+<h2><span class="mk">13. Summary Table</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Question</th><th>Short answer</th></tr>
+<tr><td><strong>When to split?</strong></td><td>Separate context, parallel work, permissions or skills</td></tr>
+<tr><td><strong>Which shape first?</strong></td><td>Coordinator and helpers</td></tr>
+<tr><td><strong>What to pass?</strong></td><td>Goal, facts, limits, tools, boundaries, reply shape</td></tr>
+<tr><td><strong>Who may act?</strong></td><td>One owner for each action</td></tr>
+<tr><td><strong>What does it cost?</strong></td><td>Far more tokens than one call, so measure it</td></tr>
+</table></div>
+
+<h2><span class="mk">14. Key Takeaways</span></h2>
+<ul>
+<li>One good agent beats a confused team.</li>
+<li>A helper knows only what its brief says.</li>
+<li>Give each action one owner.</li>
+<li>Limit handoffs and helpers, and log every message.</li>
+<li>Pay for a team only when the job is worth it.</li>
+</ul>
+
+<h2><span class="mk">What Is Next?</span></h2>
+<p>A team can split the work, but each agent still needs facts it was never trained on, such as today's menus or your company's travel rules. Lesson 8 is about agentic RAG.</p>
+
+<hr class="section-divider">
+<h2><span class="mk">Sources</span></h2>
+<ul>
+<li><a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">How we built our multi-agent research system</a>, Anthropic.</li>
+<li><a href="https://adk.dev/workflows/collaboration/" target="_blank" rel="noopener">Collaborative workflows</a>, Agent Development Kit docs.</li>
+<li><a href="https://adk.dev/a2a/intro/" target="_blank" rel="noopener">Introduction to A2A</a>, Agent Development Kit docs.</li>
+</ul>
+<div class="lesson-nav"><a href="../planning-and-reasoning/">&larr; Lesson 6</a><a href="../agentic-rag/">Lesson 8 &rarr;</a></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var S=[['Coordinator',[['lead','Coordinator','Sends a brief to Food and to Film'],['','Food','Returns: Basil Lane, $160'],['','Film','Returns: 9:45 show, $72'],['lead','Coordinator','Checks $232 is within $250'],['you','You','Approve, then it books']],'One place decides and checks.'],
+    ['Pipeline',[['','Food','Picks dinner, passes it on'],['','Film','Picks a show after dinner, passes it on'],['','Budget','Adds it up: $232'],['you','You','Approve']],'Simple, but a bad dinner pick affects every later stage.'],
+    ['Parallel',[['','Search A','Looks at restaurants near the station'],['','Search B','Looks at restaurants near the cinema'],['','Search C','Looks at places with nut-free menus'],['lead','Merge','Removes repeats, ranks the rest']],'Fast and wide. The merge step does the hard work.'],
+    ['Handoff',[['','Front desk','"This is about a booking"'],['','Bookings','Takes over the chat'],['','Bookings','Finds a refund question'],['','Payments','Takes over the chat']],'Good for support. Cap the number of handoffs.'],
+    ['Judge',[['','Planner A','Cheapest evening'],['','Planner B','Shortest travel'],['lead','Judge','Picks against your stated priorities'],['you','You','Approve']],'Better choices on hard calls, at several times the cost.']];
+  $('shapes').innerHTML=S.map(function(p,k){return '<button data-k="'+k+'">'+p[0]+'</button>'}).join('');
+  function pick(k){[].forEach.call($('shapes').children,function(b,j){b.setAttribute('aria-pressed',j===k)});
+    $('tl').innerHTML=S[k][1].map(function(s){return '<li class="'+s[0]+'"><b>'+s[1]+'</b><span>'+s[2]+'</span></li>'}).join(''); $('verdict').textContent=S[k][2]}
+  $('shapes').onclick=function(e){if(e.target.dataset.k)pick(+e.target.dataset.k)}; pick(0);
+  var F=[['Goal','goal: book dinner for Sam\'s birthday','It does not know what it is for, and may return a list of restaurants with no choice.'],
+    ['Facts and allergy','facts: 8 people, Sam cannot eat nuts','It picks a place known for walnut sauce.'],
+    ['Budget','limit: dinner under $160','It picks a lovely place at $55 a head.'],
+    ['Reply shape','reply with: choice, cost, evidence','It answers in three paragraphs and your code cannot find the price.']];
+  $('chk').innerHTML=F.map(function(f,k){return '<label><input type="checkbox" checked data-k="'+k+'">'+f[0]+'</label>'}).join('');
+  function brief(){var on=[].map.call($('chk').querySelectorAll('input'),function(i){return i.checked});
+    $('brief').textContent=F.filter(function(f,k){return on[k]}).map(function(f){return f[1]}).join('\n')||'(empty)';
+    var bad=F.filter(function(f,k){return !on[k]});
+    $('ans').textContent=bad.length?bad.map(function(f){return f[2]}).join(' '):'The helper has what it needs.'; $('ans').className='ans '+(bad.length?'no':'ok')}
+  $('chk').onchange=brief; brief();
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>

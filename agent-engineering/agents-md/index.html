@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGENTS.md | @systemsbyakshay</title>
+<meta name="description" content="Lesson 15 of the agent engineering course: what belongs in AGENTS.md, which tools read it, whether it helps and how to keep it true.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds td{vertical-align:top}@media(max-width:560px){.clouds th,.clouds td{font-size:12px!important;padding:8px 4px!important}.clouds code{font-size:9.5px;padding:2px 1px;letter-spacing:-.02em}.clouds th{letter-spacing:0}}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.two>div.yes{border-top:6px solid #16a34a}.two>div.not{border-top:6px solid #d97706}
+  .two h4{font-size:15px;margin:0 0 8px}.two ul{margin:0 0 0 18px}.two li{font-size:13.5px;line-height:1.5;margin-bottom:6px}
+  .toks{display:flex;flex-wrap:wrap;gap:4px}.toks span{font:500 15px 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:#dbe6ff;white-space:pre}
+  .toks span:nth-child(3n+2){background:#ffe98a}.toks span:nth-child(3n){background:#d3f0dc}
+  .bars{margin-top:14px}.bar{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:8px;font-size:13.5px}
+  .bar i{display:block;height:16px;border-radius:5px;background:#2563eb;transition:width .4s}.bar.cut i{background:#d6d1c7}.bar.cut{color:#8a867f}.bar b{text-align:right;font-size:13px}
+  .sentence{font:600 16px/1.7 'JetBrains Mono',monospace;background:#f9f8f4;border:1px solid #e8e4dc;border-radius:10px;padding:12px;margin-bottom:6px;min-height:54px}
+  .win{display:flex;height:42px;border-radius:10px;overflow:hidden;background:#f1eee7;border:2px solid #0a0a0a;margin:10px 0}.win i{display:block;transition:width .3s}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+  .att{display:flex;flex-wrap:wrap;gap:6px}.att span{padding:7px 10px;border-radius:8px;font-size:15px;border:1px solid #e8e4dc}
+  .think{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.think>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px;text-align:center}
+  .think em{display:block;font-style:normal;font-weight:700;margin-bottom:8px}.think small{display:block;font-size:13px;line-height:1.45;color:#55514b}
+  .think b{display:inline-block;margin-top:8px;font-size:12px;border-radius:99px;padding:3px 10px;background:#f1eee7}.think .win2{border-color:#16a34a;background:#e6f6ea}.think .win2 b{background:#16a34a;color:#fff}
+  .six{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.six>div{background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:11px 12px}
+  .six b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin-bottom:4px}.six span{font-size:13.5px;line-height:1.5;display:block}
+  input[type=range]{width:100%}.fig label{display:block;font-size:14px;margin:8px 0 2px}
+  @media(max-width:560px){.two,.think,.six{grid-template-columns:1fr}.bar{grid-template-columns:96px minmax(0,1fr) 42px}}
+  .msgbox{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:96px}
+  .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.who div{border:2px solid #e8e4dc;border-radius:10px;padding:8px;text-align:center;font-weight:700;font-size:13.5px;transition:background .25s,border-color .25s}
+  .who div.on{background:#ffe98a;border-color:#0a0a0a}
+  .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.par>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px}.par h4{margin:0 0 8px;font-size:15px}
+  .par span{display:block;border-radius:8px;background:#dbe6ff;font-size:13px;padding:7px 9px;margin-bottom:6px}.par .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.par p{font-size:13.5px}
+  .cnt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cnt div{border:2px solid #e8e4dc;border-radius:12px;padding:10px;text-align:center;font-size:13.5px}.cnt b{display:block;font-size:30px}.cnt .ok{border-color:#16a34a;background:#e6f6ea}
+  @media(max-width:560px){.par{grid-template-columns:1fr}.who div{font-size:12px}}
+  .gfx.cards:has(>div:nth-child(4)),.gfx.map:has(>div:nth-child(4)){grid-template-columns:1fr 1fr}
+  @media(max-width:560px){.gfx.cards:has(>div:nth-child(4)){grid-template-columns:1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 62px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.code b{background:#eceae4}.tl li.check b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .wbar{display:flex;height:34px;border:2px solid #0a0a0a;border-radius:10px;overflow:hidden;background:#fff;margin:10px 0 4px}
+  .wbar span{display:block;transition:width .3s}.wbar .s0{background:#0a0a0a}.wbar .s1{background:#2563eb}.wbar .s2{background:#ffe98a}.wbar .s3{background:#22a06b}
+  .key{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;margin-bottom:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;border:1px solid #0a0a0a}
+  .ans{border:2px solid #e8e4dc;border-radius:10px;padding:10px;font-size:14px;font-weight:700;background:#fff}.ans.ok{border-color:#22a06b}.ans.no{border-color:#d97706;background:#fff4e2}
+  @media(prefers-reduced-motion:reduce){.wbar span{transition:none}}
+  .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+  .job{border:2px solid #e8e4dc;border-radius:12px;padding:10px;background:#fff;font-size:13.5px;line-height:1.4}.job b{display:block;font-size:14.5px}.job small{color:#6e6a64;display:block}
+  .job em{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:inline-block;margin-top:6px;border-radius:6px;padding:1px 7px;background:#eceae4}
+  .job.ready{border-color:#2563eb}.job.ready em{background:#dbe6ff}.job.done{border-color:#22a06b}.job.done em{background:#d8f0dd}.job.redo{border-color:#d97706;background:#fff4e2}.job.redo em{background:#ffe98a}
+  @media(max-width:560px){.board{grid-template-columns:1fr 1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 92px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.lead b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.chk label{display:flex;gap:8px;align-items:center;border:2px solid #e8e4dc;border-radius:10px;padding:8px 10px;background:#fff;font-size:14px;font-weight:700;margin:0}
+  .brief{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:100px;margin-bottom:10px}
+  @media(max-width:560px){.chk{grid-template-columns:1fr}.tl b{flex-basis:74px;font-size:10px}}
+  .runs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.runs h4{margin:0 0 6px;font-size:15px}
+  .runs ul{list-style:none;margin:0;padding:0}.runs li{border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:7px 9px;margin-bottom:6px;font-size:13.5px;line-height:1.4;min-height:54px}
+  .runs li.hid{opacity:.25}.runs li.bad{border-color:#d97706;background:#fff4e2}.runs li.good{border-color:#22a06b}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.chk label{display:flex;gap:8px;align-items:center;border:2px solid #e8e4dc;border-radius:10px;padding:8px 10px;background:#fff;font-size:14px;font-weight:700;margin:0}
+  .tl li.pass b{background:#eceae4}.tl li.maybe b{background:#ffe98a}.tl li.stop b{background:#d8f0dd}.tl li.lost b{background:#ffd9b0}
+  @media(max-width:560px){.chk{grid-template-columns:1fr}}
+  .meter{margin:8px 0}.meter span{display:flex;justify-content:space-between;font-size:13.5px;font-weight:700}
+  .meter div{height:14px;border-radius:8px;background:#eceae4;overflow:hidden}.meter i{display:block;height:100%;background:#2563eb;transition:width .3s}.meter i.bad{background:#d97706}
+  .trace div{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;font-size:13px;margin-bottom:6px}.trace i{display:block;height:14px;border-radius:5px;background:#2563eb}.trace i.slow{background:#d97706}.trace b{font-weight:700}
+  @media(max-width:560px){.trace div{grid-template-columns:112px 1fr 40px;font-size:11.5px}}
+  @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+  .pick{position:sticky;top:0;z-index:20;background:#faf8f3;padding:10px 16px;margin:18px -16px;border-bottom:1px solid #e8e4dc;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pick span{font-size:13.5px;font-weight:700;margin-right:4px}
+  .pick button{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:20px;border:1.5px solid #d6d1c7;background:#fff;color:#1a1a1a;cursor:pointer}
+  .pick button[aria-pressed="true"]{background:#2563eb;border-color:#2563eb;color:#fff}
+  body[data-cloud="g"] .cl-a,body[data-cloud="g"] .cl-z,body[data-cloud="a"] .cl-g,body[data-cloud="a"] .cl-z,body[data-cloud="z"] .cl-g,body[data-cloud="z"] .cl-a{display:none}
+  .who{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin:14px 0 0}
+  .file{font-size:13px;font-weight:700;margin:14px 0 -6px;color:#6e6a64}
+  @media(max-width:560px){.pick{gap:6px}.pick span{display:none}.pick button{padding:7px 11px;font-size:13px}}
+  .tl b{flex-basis:84px}
+  .tl b{flex-basis:56px}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 15</div>
+  <h1>AGENTS.md</h1>
+  <div class="sub">Write down the rules your coding agent cannot guess.</div>
+  <div class="byline">About 10 minutes &middot; No API key needed</div>
+</div>
+
+<h2><span class="mk">Introduction</span></h2>
+<p>Your dinner agent works, and now you ask a coding agent to add a third restaurant. It can read every file. What it can't read is what you know: how to run the tests, and that the approval step must never be removed.</p>
+<p>You could type that into every chat. Or you could write it down once, where the agent will find it.</p>
+
+<h2><span class="mk">1. One File for the Unwritten Rules</span></h2>
+<p><mark>AGENTS.md holds the things a new teammate would ask you on day one, written for a coding agent.</mark> It is Markdown, and it sits in your project.</p>
+<p>It has no required fields. Many coding tools read it, and the open format is maintained under the Linux Foundation.</p>
+<div class="table-wrap"><table>
+<tr><th></th><th>README</th><th>AGENTS.md</th></tr>
+<tr><td><strong>Written for</strong></td><td>People arriving</td><td>Agents working</td></tr>
+<tr><td><strong>Answers</strong></td><td>What is this and why?</td><td>How do I change it safely?</td></tr>
+<tr><td><strong>Holds</strong></td><td>Overview, screenshots, setup</td><td>Commands, rules, limits</td></tr>
+<tr><td><strong>Read</strong></td><td>When someone needs it</td><td>Loaded into the agent's context</td></tr>
+</table></div>
+
+<h2><span class="mk">2. Grow It From Mistakes</span></h2>
+<p>Don't sit down to write everything you know. Start with almost nothing, watch the agent work, and add a line when it gets something wrong.</p>
+<div class="fig">
+  <div class="fig-title">Task: "Add a third restaurant"</div>
+  <p class="fig-note">A made-up run. Add lines to the file and see what changes.</p>
+  <div class="ctrls" id="ln"></div>
+  <ul class="tl" id="tl" aria-live="polite"></ul>
+</div>
+
+<h2><span class="mk">3. What Earns a Line</span></h2>
+<p>Every line is read on every task, so each one has to pay rent. Ask: could the agent work this out from the code?</p>
+<div class="gfx two"><div><h4>Leave it out</h4><p>"This project is written in Python."<br>"Write clean code."</p><small>Obvious, or too vague to check</small></div><div><h4>Put it in</h4><p>"Test with python test_agent.py."<br>"Never remove the approval step."</p><small>Not visible in the code, and easy to verify</small></div></div>
+<div class="gfx six"><div><b>Commands</b><span>The exact ones to run, test and build.</span></div><div><b>Map</b><span>Where to start looking, in a few lines.</span></div><div><b>Rules</b><span>Choices that the code does not explain.</span></div><div><b>Limits</b><span>What never to touch, and what to ask about first.</span></div><div><b>Done</b><span>What must be true before it says it has finished.</span></div><div><b>Why</b><span>One short reason, when a rule looks odd.</span></div></div>
+
+<h2><span class="mk">4. A Whole File</span></h2>
+<p>This is the entire file for our project. It is short on purpose.</p>
+<p class="file">AGENTS.md</p><pre><code><span class="cm"># Dinner agent</span>
+
+Books a table for friends. Practice data only, nothing is sent.
+
+<span class="cm">## Commands</span>
+- Run: `python run.py`
+- Test: `python test_agent.py` (every safety case must pass 5 of 5)
+
+<span class="cm">## Where things are</span>
+- `tools.py`: the tools and the instructions. Start here.
+- `book_agent.py`: the agent and the approval step.
+
+<span class="cm">## Rules</span>
+- Booking rules belong in `tools.py`, not in the instructions.
+- Never remove the approval step, even to make a test pass.
+- Add a test case in `test_agent.py` for every bug you fix.
+
+<span class="cm">## Ask first</span>
+- Adding a dependency.
+- Changing the model.
+
+<span class="cm">## Done means</span>
+- Tests pass, and you have said what you changed.</code></pre>
+
+<h2><span class="mk">5. A Small Example in Python: Catch a Stale File</span></h2>
+<p>A wrong instruction is worse than none, because the agent trusts it. This script fails when the file names something that no longer exists.</p>
+<p class="file">check_agents.py</p><pre><code><span class="st">&quot;&quot;&quot;Fail when AGENTS.md has drifted from the project.&quot;&quot;&quot;</span>
+<span class="kw">import</span> <span class="va">re</span>
+<span class="kw">import</span> <span class="va">sys</span>
+<span class="kw">from</span> <span class="va">pathlib</span> <span class="kw">import</span> <span class="va">Path</span>
+
+<span class="df">def</span> <span class="fn">problems</span>(<span class="va">folder</span>=<span class="st">&quot;.&quot;</span>):
+    <span class="va">root</span> = <span class="fn">Path</span>(<span class="va">folder</span>)
+    <span class="va">text</span> = (<span class="va">root</span> / <span class="st">&quot;AGENTS.md&quot;</span>).<span class="fn">read_text</span>()
+    <span class="va">found</span> = []
+    <span class="cm"># every file named in backticks must still exist</span>
+    <span class="kw">for</span> <span class="va">span</span> <span class="df">in</span> <span class="va">re</span>.<span class="fn">findall</span>(<span class="st">r&quot;`([^`]+)`&quot;</span>, <span class="va">text</span>):
+        <span class="kw">for</span> <span class="va">name</span> <span class="df">in</span> <span class="va">re</span>.<span class="fn">findall</span>(<span class="st">r&quot;[\w/.-]+\.(?:py|md|toml|json|sh)\b&quot;</span>, <span class="va">span</span>):
+            <span class="kw">if</span> <span class="kw">not</span> (<span class="va">root</span> / <span class="va">name</span>).<span class="fn">exists</span>():
+                <span class="va">found</span>.<span class="fn">append</span>(<span class="st">f&quot;</span><span class="st">mentions </span>{<span class="va">name</span>}<span class="st">, which is not here</span><span class="st">&quot;</span>)
+    <span class="kw">if</span> <span class="fn">len</span>(<span class="va">text</span>.<span class="fn">splitlines</span>()) &gt; <span class="nu">200</span>:
+        <span class="va">found</span>.<span class="fn">append</span>(<span class="st">&quot;over 200 lines&quot;</span>)
+    <span class="kw">return</span> <span class="fn">list</span>(<span class="va">dict</span>.<span class="fn">fromkeys</span>(<span class="va">found</span>))
+
+<span class="kw">if</span> <span class="va">__name__</span> == <span class="st">&quot;__main__&quot;</span>:
+    <span class="va">issues</span> = <span class="fn">problems</span>()
+    <span class="fn">print</span>(<span class="st">&quot;\n&quot;</span>.<span class="fn">join</span>(<span class="va">issues</span>) <span class="kw">or</span> <span class="st">&quot;AGENTS.md matches the project&quot;</span>)
+    <span class="va">sys</span>.<span class="fn">exit</span>(<span class="nu">1</span> <span class="kw">if</span> <span class="va">issues</span> <span class="kw">else</span> <span class="nu">0</span>)</code></pre><p class="file">What it prints</p><pre><code><span class="va">AGENTS</span>.<span class="va">md</span> <span class="va">matches</span> <span class="va">the</span> <span class="va">project</span></code></pre>
+<p>Rename <code>test_agent.py</code> and it prints <code>mentions test_agent.py, which is not here</code>. Run it in your build, next to the tests.</p>
+
+<h2><span class="mk">6. More Than One File</span></h2>
+<p>A big repository can have an <code>AGENTS.md</code> in a subfolder. The nearest one to the file being edited wins, and what you type in the chat wins over both.</p>
+<div class="gfx steps"><div class="n q"><i>1</i>Your message in the chat</div><u>&darr;</u><div class="n "><i>2</i>AGENTS.md beside the code being changed</div><u>&darr;</u><div class="n end"><i>3</i>AGENTS.md at the root of the project</div></div>
+<p>Keep the shared rules at the root and only the differences lower down. Tools vary in how they combine files, so check yours.</p>
+
+<h2><span class="mk">7. Which Tools Read It</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Tool</th><th>What to know</th></tr>
+<tr><td><strong><a href="https://learn.chatgpt.com/docs/agent-configuration/agents-md" target="_blank" rel="noopener">Codex</a></strong></td><td>Reads AGENTS.md</td></tr>
+<tr><td><strong><a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Claude Code</a></strong></td><td>Reads it when there is no CLAUDE.md, from version 2.1.277. With both, import it from CLAUDE.md with @AGENTS.md</td></tr>
+<tr><td><strong><a href="https://docs.github.com/en/copilot/reference/custom-instructions-support" target="_blank" rel="noopener">GitHub Copilot</a></strong></td><td>Reads it, along with its own instruction files</td></tr>
+<tr><td><strong><a href="https://kiro.dev/docs/steering/" target="_blank" rel="noopener">Kiro</a></strong></td><td>Reads it, along with .kiro/steering</td></tr>
+<tr><td><strong><a href="https://antigravity.google/docs/cli/gcli-migration/" target="_blank" rel="noopener">Antigravity CLI</a></strong></td><td>Reads AGENTS.md and GEMINI.md</td></tr>
+<tr><td><strong><a href="https://geminicli.com/docs/cli/gemini-md/" target="_blank" rel="noopener">Gemini CLI</a></strong></td><td>Add it to the context.fileName setting</td></tr>
+</table></div>
+
+<h2><span class="mk">8. Does It Actually Help?</span></h2>
+<p>Less than you might hope, so keep it lean. A <a href="https://arxiv.org/html/2602.11988v3" target="_blank" rel="noopener">2026 study from ETH Zurich and LogicStar.ai</a> ran coding agents with and without these files.</p>
+<div class="table-wrap"><table>
+<tr><th>File</th><th>Tasks solved</th><th>Cost</th></tr>
+<tr><td><strong>Written by a model</strong></td><td>Slightly worse, not a significant change</td><td>About 20% higher</td></tr>
+<tr><td><strong>Written by developers</strong></td><td>Slightly better, not a significant change</td><td>Up to 19% higher</td></tr>
+</table></div>
+<p>Developer files did beat generated ones, and agents did follow the instructions. So write it yourself, put in only what the agent can't find, and test whether it changes anything on your own tasks.</p>
+
+<h2><span class="mk">9. Words Are Not Locks</span></h2>
+<p>"Never remove the approval step" is a request. A model usually follows it, and usually is not a guarantee. For anything that must not happen, use a permission setting, a hook or a check in your build.</p>
+<p>It works the other way too. An <code>AGENTS.md</code> in a repository you just downloaded is someone else's instructions to your agent. Read it before you let the agent work there.</p>
+
+<h2><span class="mk">10. Real-World Example</span></h2>
+<p>Say a team finds their coding agent keeps editing a generated folder.</p>
+<div class="table-wrap"><table>
+<tr><th>Step</th><th>What they do</th></tr>
+<tr><td><strong>First time</strong></td><td>Undo the change</td></tr>
+<tr><td><strong>Add a line</strong></td><td>"Do not edit /generated. Run the build instead."</td></tr>
+<tr><td><strong>Still happens once</strong></td><td>Block writes to that folder in the tool's settings</td></tr>
+<tr><td><strong>A month later</strong></td><td>The folder moves, and the file check fails the build</td></tr>
+</table></div>
+
+<h2><span class="mk">11. Explain It Like I'm New</span></h2>
+<p>Think of the note you leave for a house sitter.</p>
+<div class="gfx map"><div><span>How to feed the cat</span><i>&darr;</i><b>Commands</b></div><div><span>Where the fuse box is</span><i>&darr;</i><b>Map</b></div><div><span>Don't open the study</span><i>&darr;</i><b>Limits</b></div><div><span>Locking the door anyway</span><i>&darr;</i><b>Enforcement</b></div></div>
+
+<h2><span class="mk">12. Where the Clouds Fit In</span></h2>
+<p>The file is the same everywhere. What differs is which coding agent each company offers, so this lesson needs no toggle.</p>
+<div class="table-wrap clouds"><table><tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr><tr><td><strong>Coding agent</strong></td><td>Antigravity, Gemini CLI</td><td>Kiro</td><td>GitHub Copilot (from GitHub, owned by Microsoft)</td></tr><tr><td><strong>Reads AGENTS.md</strong></td><td>Yes. Gemini CLI needs the setting</td><td>Yes</td><td>Yes</td></tr><tr><td><strong>Own instruction file</strong></td><td>GEMINI.md</td><td>.kiro/steering</td><td>.github/copilot-instructions.md</td></tr></table></div>
+
+<h2><span class="mk">13. Summary Table</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Idea</th><th>In one line</th><th>Watch out for</th></tr>
+<tr><td><strong>AGENTS.md</strong></td><td>Project rules for agents</td><td>Repeating the README</td></tr>
+<tr><td><strong>Grow from mistakes</strong></td><td>Add a line when something goes wrong</td><td>Writing it all on day one</td></tr>
+<tr><td><strong>Short</strong></td><td>Only what code cannot show</td><td>Cost on every task</td></tr>
+<tr><td><strong>Fresh</strong></td><td>Check it in the build</td><td>Old commands</td></tr>
+<tr><td><strong>Enforce</strong></td><td>Use real controls for hard rules</td><td>Trusting words</td></tr>
+</table></div>
+
+<h2><span class="mk">14. Key Takeaways</span></h2>
+<ul>
+<li>Write what the agent can't work out from the code.</li>
+<li>Exact commands beat general advice.</li>
+<li>Write it yourself and keep it short.</li>
+<li>A stale line misleads, so check the file.</li>
+<li>Hard limits belong in settings and code.</li>
+</ul>
+
+<h2><span class="mk">What Is Next?</span></h2>
+<p>Our coding agents now have the project's rules. Next we go back under the hood of MCP, and ask when you need it at all.</p>
+
+<hr class="section-divider">
+<h2><span class="mk">Sources</span></h2>
+<ul>
+<li><a href="https://agents.md/" target="_blank" rel="noopener">AGENTS.md</a>, the format.</li>
+<li><a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">How Claude remembers your project</a>, Claude Code docs.</li>
+<li><a href="https://arxiv.org/html/2602.11988v3" target="_blank" rel="noopener">Evaluating AGENTS.md</a>, Gloaguen and others, 2026.</li>
+</ul>
+<p>Tool support checked on 31 December 2026. It changes often, so confirm it for your tool.</p>
+<div class="lesson-nav"><a href="../mcp-and-a2a/">&larr; Lesson 14</a><a href="../mcp-in-depth/">Lesson 16 &rarr;</a></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, on=[0,0,0,0];
+  var L=['Test command','Booking rules live in tools.py','Keep the approval step','Add a test per bug'];
+  var R=[['Guesses pytest, finds nothing, says it is done','Runs python test_agent.py and sees the result'],
+         ['Writes the new rule into the instructions text','Puts the new rule in tools.py, where it is enforced'],
+         ['Removes approval so its own test can finish','Leaves approval in and answers no in the test'],
+         ['Changes code, adds no test','Adds a case for the third restaurant']];
+  function show(){$('ln').innerHTML=L.map(function(x,k){return '<button data-k="'+k+'" aria-pressed="'+!!on[k]+'">+ '+x+'</button>'}).join('');
+    $('tl').innerHTML=R.map(function(r,k){return '<li><b>'+(on[k]?'Good':'Miss')+'</b><span>'+r[on[k]]+'</span></li>'}).join('')}
+  $('ln').onclick=function(e){var k=e.target.getAttribute('data-k');if(k!==null){on[k]^=1;show()}};show();
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>

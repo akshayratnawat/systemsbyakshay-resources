@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How the Model Makes Decisions | @systemsbyakshay</title>
+<meta name="description" content="Lesson 2 of the agent engineering course: tokens, context windows, attention, reasoning patterns, choosing a model, system instructions and temperature.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds td{vertical-align:top}@media(max-width:560px){.clouds th,.clouds td{font-size:12px!important;padding:8px 4px!important}.clouds code{font-size:9.5px;padding:2px 1px;letter-spacing:-.02em}.clouds th{letter-spacing:0}}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.two>div.yes{border-top:6px solid #16a34a}.two>div.not{border-top:6px solid #d97706}
+  .two h4{font-size:15px;margin:0 0 8px}.two ul{margin:0 0 0 18px}.two li{font-size:13.5px;line-height:1.5;margin-bottom:6px}
+  .toks{display:flex;flex-wrap:wrap;gap:4px}.toks span{font:500 15px 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:#dbe6ff;white-space:pre}
+  .toks span:nth-child(3n+2){background:#ffe98a}.toks span:nth-child(3n){background:#d3f0dc}
+  .bars{margin-top:14px}.bar{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:8px;font-size:13.5px}
+  .bar i{display:block;height:16px;border-radius:5px;background:#2563eb;transition:width .4s}.bar.cut i{background:#d6d1c7}.bar.cut{color:#8a867f}.bar b{text-align:right;font-size:13px}
+  .sentence{font:600 16px/1.7 'JetBrains Mono',monospace;background:#f9f8f4;border:1px solid #e8e4dc;border-radius:10px;padding:12px;margin-bottom:6px;min-height:54px}
+  .win{display:flex;height:42px;border-radius:10px;overflow:hidden;background:#f1eee7;border:2px solid #0a0a0a;margin:10px 0}.win i{display:block;transition:width .3s}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+  .att{display:flex;flex-wrap:wrap;gap:6px}.att span{padding:7px 10px;border-radius:8px;font-size:15px;border:1px solid #e8e4dc}
+  .think{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.think>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px;text-align:center}
+  .think em{display:block;font-style:normal;font-weight:700;margin-bottom:8px}.think small{display:block;font-size:13px;line-height:1.45;color:#55514b}
+  .think b{display:inline-block;margin-top:8px;font-size:12px;border-radius:99px;padding:3px 10px;background:#f1eee7}.think .win2{border-color:#16a34a;background:#e6f6ea}.think .win2 b{background:#16a34a;color:#fff}
+  .six{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.six>div{background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:11px 12px}
+  .six b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin-bottom:4px}.six span{font-size:13.5px;line-height:1.5;display:block}
+  input[type=range]{width:100%}.fig label{display:block;font-size:14px;margin:8px 0 2px}
+  @media(max-width:560px){.two,.think,.six{grid-template-columns:1fr}.bar{grid-template-columns:96px minmax(0,1fr) 42px}}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 2</div>
+  <h1>How the Model Makes Decisions</h1>
+  <div class="sub">What an agent's brain sees, and why it sometimes chooses badly.</div>
+  <div class="byline">About 12 minutes &middot; No API key needed</div>
+</div>
+
+<h2><span class="mk">Introduction</span></h2>
+<p>In lesson 1 an agent found us a table. At every turn something had to choose the next move: which restaurant, which time, when to stop and ask. That something is the model.</p>
+<p>This lesson opens it up: what it reads, what you tell it, how it picks and reasons, and which model to choose. The dinner gets one new detail: <strong>one of your friends, Sam, cannot eat nuts</strong>.</p>
+
+<h2><span class="mk">1. What Is the Model Actually Doing?</span></h2>
+<p><mark>A large language model (LLM) predicts what text comes next, one small piece at a time.</mark></p>
+<p>It learned this from a huge amount of writing. Predicting well takes more than grammar, so along the way it picked up facts, patterns of reasoning and the shape of a tool call. Watch a reply being built.</p>
+<div class="fig">
+  <div class="fig-title">One piece at a time</div>
+  <p class="fig-note">Press Next. The bars are made-up odds for the next piece.</p>
+  <div class="sentence" id="sent"></div>
+  <div class="bars" id="next"></div>
+  <div class="ctrls" style="margin:8px 0 0"><button class="go" id="nextbtn">Next</button></div>
+</div>
+<p>That simple trick has clear strengths and clear gaps:</p>
+<div class="gfx two">
+<div class="yes"><h4>It is good at</h4><ul><li>Understanding a messy request</li><li>Planning the steps</li><li>Picking a tool and its inputs</li><li>Summarising results</li><li>Writing and reading code</li></ul></div>
+<div class="not"><h4>It needs help with</h4><ul><li><b>Today's facts:</b> use a search tool</li><li><b>Exact sums:</b> run code</li><li><b>Remembering:</b> your code saves and resends</li><li><b>Acting:</b> only tools touch the world</li><li><b>Making things up:</b> check against tool results</li></ul></div>
+</div>
+<p>Made-up answers are called <strong>hallucinations</strong>. A model can tell you Olive House has a free table in the same confident tone whether it checked or not.</p>
+
+<h2><span class="mk">2. Tokens: What the Model Reads</span></h2>
+<p>Models do not read words. They read <strong>tokens</strong>: short chunks of text. A common word may be one token, a rare one several. In English, one token is about four characters.</p>
+<div class="gfx toks"><span>Find</span><span> a</span><span> table</span><span> for</span><span> four</span><span>,</span><span> no</span><span> nut</span><span>s</span><span>.</span></div>
+<p>The split above is only an illustration, as each model cuts text its own way. Tokens matter for three reasons:</p>
+<ul>
+<li><strong>Cost:</strong> you pay for tokens going in and coming out</li>
+<li><strong>Speed:</strong> more tokens take longer</li>
+<li><strong>Space:</strong> there is a limit to how many fit in one call</li>
+</ul>
+<p>An agent feels this more than a chatbot. The model keeps nothing between calls, so <strong>your code resends the whole history each turn</strong>.</p>
+<div class="fig">
+  <div class="fig-title">Why long runs cost more</div>
+  <label for="turns">Turns of the loop: <b id="turnsv"></b></label><input type="range" id="turns" min="1" max="10" value="4">
+  <div class="bars" id="turnbars"></div>
+  <p id="turnsum" aria-live="polite" style="margin:0"></p>
+</div>
+
+<h2><span class="mk">3. The Context Window</span></h2>
+<p>Each call, the model gets a bundle of text. The room for that bundle is the <strong>context window</strong>. Think of it as its desk: if a note is not on the desk, the model does not know about it.</p>
+<p>Large current models take about a million tokens. That is a lot, but long documents, big search results and many turns add up. Here is a tiny window of 8,000 tokens, so you can watch it fill.</p>
+<div class="fig">
+  <div class="fig-title">What fills the window</div>
+  <label for="hist">Turns of history: <b id="histv"></b></label><input type="range" id="hist" min="0" max="12" value="3">
+  <label for="tool">Size of each tool result: <b id="toolv"></b> tokens</label><input type="range" id="tool" min="100" max="1500" step="100" value="300">
+  <div class="win" id="win" aria-hidden="true"></div>
+  <div class="key" id="key"></div>
+  <p id="winsum" aria-live="polite" style="margin:10px 0 0"></p>
+</div>
+<p>When it fills up, you have four options:</p>
+<div class="gfx six"><div><b>Trim</b><span>Send only the fields you need from a tool result, not the whole page.</span></div><div><b>Summarise</b><span>Replace old turns with a short note of what was decided.</span></div><div><b>Drop</b><span>Remove old turns that no longer matter.</span></div><div><b>Look up</b><span>Keep data outside and fetch it only when needed.</span></div></div>
+<p><strong>Be careful what you drop.</strong> This small program keeps the rules plus the newest messages that fit:</p>
+<pre><code><span class="va">RULES</span> = <span class="st">&quot;Book tables. Never pay without a yes.&quot;</span>
+
+<span class="df">def</span> <span class="fn">size</span>(<span class="va">text</span>):
+    <span class="kw">return</span> <span class="fn">len</span>(<span class="va">text</span>) // <span class="nu">4</span> + <span class="nu">1</span>          <span class="cm"># rough: about 4 characters per token</span>
+
+<span class="df">def</span> <span class="fn">build_context</span>(<span class="va">history</span>, <span class="va">limit</span>):
+    <span class="va">used</span> = <span class="fn">size</span>(<span class="va">RULES</span>)
+    <span class="va">kept</span> = []
+    <span class="kw">for</span> <span class="va">message</span> <span class="df">in</span> <span class="fn">reversed</span>(<span class="va">history</span>):  <span class="cm"># newest first</span>
+        <span class="kw">if</span> <span class="va">used</span> + <span class="fn">size</span>(<span class="va">message</span>) &gt; <span class="va">limit</span>:
+            <span class="kw">break</span>
+        <span class="va">kept</span>.<span class="fn">append</span>(<span class="va">message</span>)
+        <span class="va">used</span> += <span class="fn">size</span>(<span class="va">message</span>)
+    <span class="kw">return</span> [<span class="va">RULES</span>] + <span class="va">kept</span>[::-<span class="nu">1</span>]
+
+<span class="va">history</span> = [
+    <span class="st">&quot;User: table for four, Friday at 7. Sam cannot eat nuts.&quot;</span>,
+    <span class="st">&quot;Tool: Olive House is full at 7.&quot;</span>,
+    <span class="st">&quot;Tool: Olive House is full at 8:30.&quot;</span>,
+    <span class="st">&quot;Tool: Basil Lane has four seats at 7.&quot;</span>,
+]
+<span class="kw">for</span> <span class="va">line</span> <span class="df">in</span> <span class="fn">build_context</span>(<span class="va">history</span>, <span class="va">limit</span>=<span class="nu">40</span>):
+    <span class="fn">print</span>(<span class="va">line</span>)</code></pre>
+<p>With <code>limit=40</code> it prints the rules and the three tool results. Your request is gone, and Sam's nut allergy went with it. Raise it to <code>60</code> and the request stays. A real agent should always keep the goal and the constraints, and trim around them.</p>
+
+<h2><span class="mk">4. Attention: Which Words Get Weight</span></h2>
+<p>For each new token, the model weighs which earlier tokens matter most. This is called <strong>attention</strong>.</p>
+<div class="gfx att" aria-label="Illustration of attention"><span style="background:#f9f8f4">Please</span><span style="background:#f9f8f4">could</span><span style="background:#f9f8f4">you</span><span style="background:#ffd84d">find</span><span style="background:#ffd84d">a table</span><span style="background:#ffe98a">on Friday</span><span style="background:#f9f8f4">if possible,</span><span style="background:#ffd84d">Sam cannot eat nuts</span><span style="background:#f9f8f4">thanks</span></div>
+<p>The shading is an illustration, not a real reading. The practical lesson holds: in long inputs, details buried in the middle are easier to miss.</p>
+<ul>
+<li>Put rules that must not break near the start or the end</li>
+<li>Say exactly what you mean: "no dishes with nuts", not "be careful with food"</li>
+<li>Give the input clear sections with headings</li>
+</ul>
+
+<h2><span class="mk">5. System Instructions</span></h2>
+<p>A <strong>system instruction</strong> is the standing brief your code sends on every call. The user's message says what they want now. This says how the agent always behaves.</p>
+<p>A good one covers six things. Here they are for our agent:</p>
+<div class="gfx six"><div><b>Role</b><span>You book restaurant tables for one person and their friends.</span></div><div><b>Tools</b><span>check_table, book_table, send_message.</span></div><div><b>Limits</b><span>Never book or pay without a clear yes.</span></div><div><b>Output</b><span>Reply with place, time, price and one question.</span></div><div><b>When things fail</b><span>If a check fails twice, say so and stop.</span></div><div><b>Tone</b><span>Short and friendly.</span></div></div>
+<div class="gfx two"><div class="not"><h4>Weak</h4><ul><li>"Be helpful."</li><li>"Be careful with money."</li><li>"Handle errors."</li></ul></div><div class="yes"><h4>Better</h4><ul><li>"Book tables for up to eight people."</li><li>"Ask before any deposit."</li><li>"Retry once, then tell the user."</li></ul></div></div>
+<p>Keep it short enough to read in one go. Put the rules that matter most first, and repeat the critical one at the end. Then test it, since a small wording change can change behaviour. Limits that must never break also belong in your code.</p>
+
+<h2><span class="mk">6. Temperature and Sampling</span></h2>
+<p>The model produces odds for the next token. <strong>Sampling</strong> is how one gets picked. <strong>Temperature</strong> sets how adventurous that pick is.</p>
+<div class="fig">
+  <div class="fig-title">Which restaurant will it check next?</div>
+  <p class="fig-note">Made-up odds. Move the sliders.</p>
+  <label for="temp">Temperature: <b id="tempv"></b></label><input type="range" id="temp" min="0" max="20" value="10">
+  <label for="topk">Top-K, keep the best: <b id="topkv"></b></label><input type="range" id="topk" min="1" max="5" value="5">
+  <label for="topp">Top-P, keep until the odds add up to: <b id="toppv"></b></label><input type="range" id="topp" min="50" max="100" step="5" value="100">
+  <div class="bars" id="odds"></div>
+</div>
+<ul>
+<li><strong>Low temperature:</strong> picks the likeliest option almost every time</li>
+<li><strong>High temperature:</strong> spreads the odds, so replies vary more</li>
+<li><strong>Top-K:</strong> only the K likeliest options stay in the draw</li>
+<li><strong>Top-P:</strong> the likeliest options stay until their odds reach P</li>
+</ul>
+<p>For tool calls you want the same choice each time, so where a model supports these settings, keep temperature low.</p>
+<div class="warn-box"><strong>Check your model first.</strong> Gemini 3.6 and later models ignore custom temperature, Top-P and Top-K, and Google says to remove them. Use the thinking level there instead. Details are in the <a href="https://ai.google.dev/gemini-api/docs/troubleshooting" target="_blank" rel="noopener">Gemini API troubleshooting guide</a>.</div>
+
+<h2><span class="mk">7. Ways a Model Can Reason</span></h2>
+<p>How you ask changes what you get. Three patterns are worth knowing.</p>
+<h3>1. Chain of Thought: show the steps</h3>
+<p>Ask the model to work through the problem before it answers. Basil Lane's set menu is $28 a head and your budget is $100.</p>
+<div class="gfx eli"><div><h4>Answer straight away</h4><p>"Is it within budget?"</p><p class="r">"Yes, that works."</p></div><div class="ag"><h4>Step by step</h4><p>4 people &times; $28 = $112</p><p>$112 is more than $100</p><p class="r">"No. It is $12 over."</p></div></div>
+<p>The two replies above are illustrations. Many current models already reason this way before answering, often called <strong>thinking</strong>, and let you set how much.</p>
+<h3>2. Tree of Thoughts: compare options</h3>
+<p>Instead of following one line, the model drafts several, scores them and picks one. Say Olive House is full:</p>
+<div class="gfx think"><div><em>Try 9:30</em><small>Same place. Very late for dinner.</small><b>score 4/10</b></div><div class="win2"><em>Basil Lane at 7</em><small>Right time. Menu has nut-free dishes.</small><b>picked, 8/10</b></div><div><em>Move to Saturday</em><small>Everyone has to agree again.</small><b>score 3/10</b></div></div>
+<p>It costs several times the tokens, so keep it for choices where a wrong turn is expensive.</p>
+<h3>3. Decomposition: plan the parts first</h3>
+<p>Break a big job into small ones, in order, then do them one by one.</p>
+<div class="gfx steps"><div class="n "><i>1</i>Find places free at 7</div><u>&darr;</u><div class="n "><i>2</i>Keep the ones with nut-free food</div><u>&darr;</u><div class="n "><i>3</i>Check the price for four</div><u>&darr;</u><div class="n q"><i>4</i>Ask you to confirm</div><u>&darr;</u><div class="n end"><i>5</i>Book, then message your friends</div></div>
+<div class="table-wrap"><table>
+<tr><th>Pattern</th><th>Use it when</th><th>Cost</th></tr>
+<tr><td><strong>Chain of Thought</strong></td><td>One problem with several steps of logic</td><td>A little more</td></tr>
+<tr><td><strong>Tree of Thoughts</strong></td><td>Several good paths and a costly mistake</td><td>Much more</td></tr>
+<tr><td><strong>Decomposition</strong></td><td>A long job where order matters</td><td>More turns</td></tr>
+</table></div>
+
+<h2><span class="mk">8. Choosing a Model</span></h2>
+<p>Model families come in sizes. Bigger ones handle harder decisions. Smaller ones are cheaper and faster.</p>
+<div class="gfx cards"><div><h4>Small</h4><p>Sort messages, pull out a date, check a format</p><small>Cheapest, fastest</small></div><div><h4>Medium</h4><p>Choose tools, summarise, run an everyday agent loop</p><small>Good default</small></div><div class="warn"><h4>Large</h4><p>Hard planning, tricky code, judgment calls</p><small>Costs the most</small></div></div>
+<p>In the Gemini family these are roughly Flash-Lite, Flash and the large Gemini 4 models. Names change often, so check the <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">model list</a>.</p>
+<h3>Use more than one (model routing)</h3>
+<p>One agent does not need one model. Send each step to the smallest model that does it well.</p>
+<div class="gfx steps"><div class="n "><i>1</i>Read the request: <b>small</b></div><u>&darr;</u><div class="n q"><i>2</i>Decide what to check next: <b>medium</b></div><u>&darr;</u><div class="n "><i>3</i>Untangle a clash, such as six people and a $100 budget: <b>large</b></div><u>&darr;</u><div class="n end"><i>4</i>Write the message to friends: <b>small</b></div></div>
+<p><strong>Pick by testing.</strong> Write down ten real requests with the answer you expect. Run them on each size, and keep the cheapest one that passes.</p>
+
+<h2><span class="mk">9. When It Goes Wrong, Where to Look</span></h2>
+<div class="table-wrap"><table>
+<tr><th>You see</th><th>Likely cause</th><th>Try</th></tr>
+<tr><td><strong>Gets a total wrong</strong></td><td>It did the sum itself</td><td>Give it a tool that calculates</td></tr>
+<tr><td><strong>Forgets the nut allergy</strong></td><td>The detail was trimmed away</td><td>Always keep the goal and limits</td></tr>
+<tr><td><strong>Books without asking</strong></td><td>The limit was vague, or only in the prompt</td><td>Spell it out and enforce it in code</td></tr>
+<tr><td><strong>Says a table is free, but it is not</strong></td><td>It answered without checking</td><td>Book only from tool results</td></tr>
+<tr><td><strong>Picks a different place every run</strong></td><td>Loose sampling or a loose brief</td><td>Tighten the instruction, then the settings</td></tr>
+<tr><td><strong>Slow and costly</strong></td><td>A large model on easy steps</td><td>Route those steps to a smaller one</td></tr>
+</table></div>
+<p>Change one thing at a time, then run your test requests again.</p>
+
+<h2><span class="mk">10. Real-World Example</span></h2>
+<p>A school office gets many emails from parents. An agent sorts them and drafts replies.</p>
+<div class="table-wrap"><table>
+<tr><th>Step</th><th>Model</th><th>Check</th></tr>
+<tr><td>Label it: absence, fees, trip or other</td><td>Small</td><td>Label must be on the list</td></tr>
+<tr><td>Look up the child's record</td><td>Medium, with a tool</td><td>Name and class match</td></tr>
+<tr><td>Draft the reply</td><td>Medium</td><td>A person reads it</td></tr>
+<tr><td>A worrying message about safety</td><td>No model decides</td><td>Goes straight to staff</td></tr>
+</table></div>
+
+<h2><span class="mk">11. Explain It Like I'm New</span></h2>
+<p>The model is a very well-read friend on the phone who forgets every call.</p>
+<div class="gfx map" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><span>The note you read out</span><i>&darr;</i><b>Context window</b></div><div><span>Your standing house rules</span><i>&darr;</i><b>System instruction</b></div><div><span>How boldly they guess</span><i>&darr;</i><b>Temperature</b></div></div>
+<p>Leave Sam's allergy off the note, and your friend cannot plan around it, however clever they are.</p>
+
+<h2><span class="mk">12. Where the Clouds Fit In</span></h2>
+<p>Each cloud gives you models to choose from, a place to put your system instruction and somewhere to run the agent.</p>
+<div class="table-wrap clouds"><table>
+<tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr>
+<tr><td><strong>Models</strong></td><td>Gemini, in several sizes</td><td>Claude, Nova and others, through Amazon Bedrock</td><td>OpenAI and other models, in Microsoft Foundry</td></tr>
+<tr><td><strong>System instruction goes in</strong></td><td><code>instruction</code> in <a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit (ADK)</a></td><td><code>system_prompt</code> in <a href="https://strandsagents.com/docs/user-guide/sdk/deploy/deploy_to_bedrock_agentcore/python/" target="_blank" rel="noopener">Strands Agents</a></td><td><code>instructions</code> in <a href="https://learn.microsoft.com/en-us/agent-framework/overview/" target="_blank" rel="noopener">Microsoft Agent Framework</a></td></tr>
+<tr><td><strong>Run it</strong></td><td><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a></td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html" target="_blank" rel="noopener">Bedrock AgentCore Runtime</a></td><td><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-hosted-agent" target="_blank" rel="noopener">Foundry Agent Service</a></td></tr>
+</table></div>
+<p>Sampling and thinking settings differ by model, not just by cloud, so check the page for the model you pick.</p>
+
+<h2><span class="mk">13. Summary Table</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Idea</th><th>What it is</th><th>What to do</th></tr>
+<tr><td><strong>Token</strong></td><td>A chunk of text</td><td>Watch cost as turns grow</td></tr>
+<tr><td><strong>Context window</strong></td><td>All the model can see</td><td>Keep the goal, trim the rest</td></tr>
+<tr><td><strong>Attention</strong></td><td>What it focuses on</td><td>Put key rules at the edges</td></tr>
+<tr><td><strong>Reasoning</strong></td><td>Steps before the answer</td><td>Pay for more only when it helps</td></tr>
+<tr><td><strong>System instruction</strong></td><td>The standing brief</td><td>Be specific, then test</td></tr>
+<tr><td><strong>Temperature</strong></td><td>How varied the pick is</td><td>Low for tools, if supported</td></tr>
+</table></div>
+
+<h2><span class="mk">14. Key Takeaways</span></h2>
+<ul>
+<li>The model predicts text. Reasoning and tool choice come out of that.</li>
+<li>It knows only what is in the window, so keep the goal and limits there.</li>
+<li>Use the smallest model that passes your tests.</li>
+<li>Write system instructions like a brief to a new colleague: specific, with limits.</li>
+<li>Check which settings your model still accepts.</li>
+</ul>
+
+<h2><span class="mk">What Is Next?</span></h2>
+<p>The model can now decide to check Basil Lane. It still cannot do it. Lesson 3 is about tools: how to describe one, what happens when it fails, and how to stop an agent using the wrong one.</p>
+
+<hr class="section-divider">
+<h2><span class="mk">Sources</span></h2>
+<ul>
+<li><a href="https://ai.google.dev/gemini-api/docs/tokens" target="_blank" rel="noopener">Understand and count tokens</a>, Gemini API docs.</li>
+<li><a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Lost in the Middle</a>, Liu and others.</li>
+<li><a href="https://arxiv.org/abs/2201.11903" target="_blank" rel="noopener">Chain-of-Thought Prompting</a>, Wei and others.</li>
+<li><a href="https://arxiv.org/abs/2305.10601" target="_blank" rel="noopener">Tree of Thoughts</a>, Yao and others.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/troubleshooting" target="_blank" rel="noopener">Gemini API troubleshooting</a>, on sampling settings.</li>
+</ul>
+<div class="lesson-nav"><a href="../what-makes-it-an-agent/">&larr; Lesson 1</a><a href="../tools/">Next: Tools &rarr;</a></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  function bars(el,rows){el.innerHTML=rows.map(function(r){return '<div class="bar'+(r[3]?' cut':'')+'"><span>'+r[0]+'</span><span><i style="width:'+r[1]+'%"></i></span><b>'+r[2]+'</b></div>'}).join('')}
+  var W=[['Check',[['Check',72],['Call',18],['Book',10]]],[' Olive',[['Olive',64],['Basil',31],['the',5]]],[' House',[['House',97],['Grove',2],['Tree',1]]],[' at',[['at',88],['for',9],['on',3]]],[' 7.',[['7.',91],['8.',6],['noon.',3]]]], n=0;
+  function word(){
+    $('sent').textContent=W.slice(0,n).map(function(w){return w[0]}).join('')+(n<W.length?' _':'');
+    if(n<W.length)bars($('next'),W[n][1].map(function(x){return [x[0],x[1],x[1]+'%']})); else $('next').innerHTML='';
+    $('nextbtn').textContent=n<W.length?'Next':'Start again'}
+  $('nextbtn').onclick=function(){n=n<W.length?n+1:0; word()}; word();
+  function turns(){var t=+$('turns').value,rows=[],sum=0; $('turnsv').textContent=t;
+    for(var k=1;k<=t;k++){var s=500+(k-1)*300; sum+=s; rows.push(['Turn '+k,s/32,s])}
+    bars($('turnbars'),rows); $('turnsum').innerHTML='Sent in total: <strong>'+sum.toLocaleString('en-US')+' tokens</strong>. Made-up sizes: 500 to start, 300 more each turn.'}
+  $('turns').oninput=turns; turns();
+  function win(){var h=+$('hist').value,t=+$('tool').value; $('histv').textContent=h; $('toolv').textContent=t;
+    var P=[['System instruction',600,'#0a0a0a'],['Tool definitions',800,'#2563eb'],['User message',100,'#16a34a'],['History',h*150,'#d97706'],['Tool results',h*t,'#dc2626']];
+    var used=P.reduce(function(a,p){return a+p[1]},0), scale=Math.max(used,8000);
+    $('win').innerHTML=P.map(function(p){return '<i style="width:'+p[1]/scale*100+'%;background:'+p[2]+'"></i>'}).join('');
+    $('key').innerHTML=P.map(function(p){return '<span style="--c:'+p[2]+'">'+p[0]+' '+p[1].toLocaleString('en-US')+'</span>'}).join('');
+    $('winsum').innerHTML=used<=8000?'<strong>'+used.toLocaleString('en-US')+' of 8,000 used.</strong> It fits.':'<strong style="color:#dc2626">'+(used-8000).toLocaleString('en-US')+' tokens too many.</strong> Something has to go.'}
+  $('hist').oninput=$('tool').oninput=win; win();
+  var O=[['Olive House',50],['Basil Lane',30],['Mill Road Grill',12],['Saffron',6],['A random cafe',2]];
+  function odds(){var T=+$('temp').value/10,k=+$('topk').value,P=+$('topp').value/100;
+    $('tempv').textContent=T.toFixed(1); $('topkv').textContent=k; $('toppv').textContent=P.toFixed(2);
+    var w=O.map(function(o,i){return T===0?(i?0:1):Math.pow(o[1]/100,1/T)}), s=w.reduce(function(a,b){return a+b},0), p=w.map(function(x){return x/s});
+    var cum=0, keep=p.map(function(x,i){var ok=i<k&&cum<P-1e-9; cum+=x; return ok&&x>0}), ks=p.reduce(function(a,x,i){return a+(keep[i]?x:0)},0);
+    bars($('odds'),O.map(function(o,i){var v=keep[i]?p[i]/ks*100:0; return [o[0],v,keep[i]?Math.round(v)+'%':'out',!keep[i]]}))}
+  $('temp').oninput=$('topk').oninput=$('topp').oninput=odds; odds();
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>

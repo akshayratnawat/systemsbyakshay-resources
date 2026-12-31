@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Skills | @systemsbyakshay</title>
+<meta name="description" content="Lesson 17 of the agent engineering course: SKILL.md, progressive loading, writing and securing skills, and loading them in ADK, Strands and Agent Framework.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds td{vertical-align:top}@media(max-width:560px){.clouds th,.clouds td{font-size:12px!important;padding:8px 4px!important}.clouds code{font-size:9.5px;padding:2px 1px;letter-spacing:-.02em}.clouds th{letter-spacing:0}}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.two>div.yes{border-top:6px solid #16a34a}.two>div.not{border-top:6px solid #d97706}
+  .two h4{font-size:15px;margin:0 0 8px}.two ul{margin:0 0 0 18px}.two li{font-size:13.5px;line-height:1.5;margin-bottom:6px}
+  .toks{display:flex;flex-wrap:wrap;gap:4px}.toks span{font:500 15px 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:#dbe6ff;white-space:pre}
+  .toks span:nth-child(3n+2){background:#ffe98a}.toks span:nth-child(3n){background:#d3f0dc}
+  .bars{margin-top:14px}.bar{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:8px;font-size:13.5px}
+  .bar i{display:block;height:16px;border-radius:5px;background:#2563eb;transition:width .4s}.bar.cut i{background:#d6d1c7}.bar.cut{color:#8a867f}.bar b{text-align:right;font-size:13px}
+  .sentence{font:600 16px/1.7 'JetBrains Mono',monospace;background:#f9f8f4;border:1px solid #e8e4dc;border-radius:10px;padding:12px;margin-bottom:6px;min-height:54px}
+  .win{display:flex;height:42px;border-radius:10px;overflow:hidden;background:#f1eee7;border:2px solid #0a0a0a;margin:10px 0}.win i{display:block;transition:width .3s}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+  .att{display:flex;flex-wrap:wrap;gap:6px}.att span{padding:7px 10px;border-radius:8px;font-size:15px;border:1px solid #e8e4dc}
+  .think{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.think>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px;text-align:center}
+  .think em{display:block;font-style:normal;font-weight:700;margin-bottom:8px}.think small{display:block;font-size:13px;line-height:1.45;color:#55514b}
+  .think b{display:inline-block;margin-top:8px;font-size:12px;border-radius:99px;padding:3px 10px;background:#f1eee7}.think .win2{border-color:#16a34a;background:#e6f6ea}.think .win2 b{background:#16a34a;color:#fff}
+  .six{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.six>div{background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:11px 12px}
+  .six b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin-bottom:4px}.six span{font-size:13.5px;line-height:1.5;display:block}
+  input[type=range]{width:100%}.fig label{display:block;font-size:14px;margin:8px 0 2px}
+  @media(max-width:560px){.two,.think,.six{grid-template-columns:1fr}.bar{grid-template-columns:96px minmax(0,1fr) 42px}}
+  .msgbox{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:96px}
+  .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.who div{border:2px solid #e8e4dc;border-radius:10px;padding:8px;text-align:center;font-weight:700;font-size:13.5px;transition:background .25s,border-color .25s}
+  .who div.on{background:#ffe98a;border-color:#0a0a0a}
+  .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.par>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px}.par h4{margin:0 0 8px;font-size:15px}
+  .par span{display:block;border-radius:8px;background:#dbe6ff;font-size:13px;padding:7px 9px;margin-bottom:6px}.par .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.par p{font-size:13.5px}
+  .cnt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cnt div{border:2px solid #e8e4dc;border-radius:12px;padding:10px;text-align:center;font-size:13.5px}.cnt b{display:block;font-size:30px}.cnt .ok{border-color:#16a34a;background:#e6f6ea}
+  @media(max-width:560px){.par{grid-template-columns:1fr}.who div{font-size:12px}}
+  .gfx.cards:has(>div:nth-child(4)),.gfx.map:has(>div:nth-child(4)){grid-template-columns:1fr 1fr}
+  @media(max-width:560px){.gfx.cards:has(>div:nth-child(4)){grid-template-columns:1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 62px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.code b{background:#eceae4}.tl li.check b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .wbar{display:flex;height:34px;border:2px solid #0a0a0a;border-radius:10px;overflow:hidden;background:#fff;margin:10px 0 4px}
+  .wbar span{display:block;transition:width .3s}.wbar .s0{background:#0a0a0a}.wbar .s1{background:#2563eb}.wbar .s2{background:#ffe98a}.wbar .s3{background:#22a06b}
+  .key{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;margin-bottom:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;border:1px solid #0a0a0a}
+  .ans{border:2px solid #e8e4dc;border-radius:10px;padding:10px;font-size:14px;font-weight:700;background:#fff}.ans.ok{border-color:#22a06b}.ans.no{border-color:#d97706;background:#fff4e2}
+  @media(prefers-reduced-motion:reduce){.wbar span{transition:none}}
+  .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+  .job{border:2px solid #e8e4dc;border-radius:12px;padding:10px;background:#fff;font-size:13.5px;line-height:1.4}.job b{display:block;font-size:14.5px}.job small{color:#6e6a64;display:block}
+  .job em{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:inline-block;margin-top:6px;border-radius:6px;padding:1px 7px;background:#eceae4}
+  .job.ready{border-color:#2563eb}.job.ready em{background:#dbe6ff}.job.done{border-color:#22a06b}.job.done em{background:#d8f0dd}.job.redo{border-color:#d97706;background:#fff4e2}.job.redo em{background:#ffe98a}
+  @media(max-width:560px){.board{grid-template-columns:1fr 1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 92px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.lead b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.chk label{display:flex;gap:8px;align-items:center;border:2px solid #e8e4dc;border-radius:10px;padding:8px 10px;background:#fff;font-size:14px;font-weight:700;margin:0}
+  .brief{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:100px;margin-bottom:10px}
+  @media(max-width:560px){.chk{grid-template-columns:1fr}.tl b{flex-basis:74px;font-size:10px}}
+  .runs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.runs h4{margin:0 0 6px;font-size:15px}
+  .runs ul{list-style:none;margin:0;padding:0}.runs li{border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:7px 9px;margin-bottom:6px;font-size:13.5px;line-height:1.4;min-height:54px}
+  .runs li.hid{opacity:.25}.runs li.bad{border-color:#d97706;background:#fff4e2}.runs li.good{border-color:#22a06b}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.chk label{display:flex;gap:8px;align-items:center;border:2px solid #e8e4dc;border-radius:10px;padding:8px 10px;background:#fff;font-size:14px;font-weight:700;margin:0}
+  .tl li.pass b{background:#eceae4}.tl li.maybe b{background:#ffe98a}.tl li.stop b{background:#d8f0dd}.tl li.lost b{background:#ffd9b0}
+  @media(max-width:560px){.chk{grid-template-columns:1fr}}
+  .meter{margin:8px 0}.meter span{display:flex;justify-content:space-between;font-size:13.5px;font-weight:700}
+  .meter div{height:14px;border-radius:8px;background:#eceae4;overflow:hidden}.meter i{display:block;height:100%;background:#2563eb;transition:width .3s}.meter i.bad{background:#d97706}
+  .trace div{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;font-size:13px;margin-bottom:6px}.trace i{display:block;height:14px;border-radius:5px;background:#2563eb}.trace i.slow{background:#d97706}.trace b{font-weight:700}
+  @media(max-width:560px){.trace div{grid-template-columns:112px 1fr 40px;font-size:11.5px}}
+  @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+  .pick{position:sticky;top:0;z-index:20;background:#faf8f3;padding:10px 16px;margin:18px -16px;border-bottom:1px solid #e8e4dc;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pick span{font-size:13.5px;font-weight:700;margin-right:4px}
+  .pick button{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:20px;border:1.5px solid #d6d1c7;background:#fff;color:#1a1a1a;cursor:pointer}
+  .pick button[aria-pressed="true"]{background:#2563eb;border-color:#2563eb;color:#fff}
+  body[data-cloud="g"] .cl-a,body[data-cloud="g"] .cl-z,body[data-cloud="a"] .cl-g,body[data-cloud="a"] .cl-z,body[data-cloud="z"] .cl-g,body[data-cloud="z"] .cl-a{display:none}
+  .who{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin:14px 0 0}
+  .file{font-size:13px;font-weight:700;margin:14px 0 -6px;color:#6e6a64}
+  @media(max-width:560px){.pick{gap:6px}.pick span{display:none}.pick button{padding:7px 11px;font-size:13px}}
+  .tl b{flex-basis:84px}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 17</div>
+  <h1>Agent Skills</h1>
+  <div class="sub">Teach your agent a method, and load it only when it is needed.</div>
+  <div class="byline">About 12 minutes &middot; No API key needed to read along</div>
+</div>
+
+<h2><span class="mk">Introduction</span></h2>
+<p>Booking a table for four is easy. A birthday dinner for eight under $250 has a method: ask the right questions, split the budget, think about deposits, offer a set menu.</p>
+<p>You could paste all of that into the agent's instructions. Then it would carry the birthday method around while booking lunch for two. Skills solve that.</p>
+
+<h2><span class="mk">1. Know-How in a Folder</span></h2>
+<p><mark>A skill is a folder with a SKILL.md file that teaches an agent one job, loaded only when the job comes up.</mark></p>
+<div class="table-wrap"><table>
+<tr><th></th><th>Gives the agent</th><th>Example</th></tr>
+<tr><td><strong>Tool</strong></td><td>An action</td><td>check_table</td></tr>
+<tr><td><strong>MCP server</strong></td><td>Tools from somewhere else</td><td>Basil Lane's server</td></tr>
+<tr><td><strong>AGENTS.md</strong></td><td>Rules for working in a project, always loaded</td><td>How to run the tests</td></tr>
+<tr><td><strong>Skill</strong></td><td>A method, loaded when needed</td><td>Planning a group dinner</td></tr>
+</table></div>
+
+<h2><span class="mk">2. Three Stages of Loading</span></h2>
+<p>This is the whole trick. The agent sees a little of every skill, and all of one only when it matters.</p>
+<div class="fig">
+  <div class="fig-title">Ask: "Birthday dinner for eight under $250"</div>
+  <p class="fig-note">Token counts are rough, measured on the skill below.</p>
+  <div class="ctrls"><button class="go" id="nx">Next stage</button><button id="rs">Start again</button></div>
+  <ul class="tl" id="tl" aria-live="polite"></ul>
+  <div class="meter"><span id="lab"></span><div><i id="bar"></i></div></div>
+</div>
+
+<h2><span class="mk">3. Write the Skill</span></h2>
+<div class="gfx two"><div><h4>plan-group-dinner/</h4><p><code>SKILL.md</code><br><code>references/large-groups.md</code><br><code>scripts/per_head.py</code></p><small>The folder name must match the skill's name</small></div><div><h4>Two required fields</h4><p><code>name</code>: lowercase letters, numbers and hyphens, up to 64 characters.<br><code>description</code>: what it does and when to use it, up to 1,024.</p><small>Other fields are optional</small></div></div>
+<p class="file">skills/plan-group-dinner/SKILL.md</p><pre><code>---
+name: plan-group-dinner
+description: Plan a dinner for six or more people with a shared budget. Use for birthdays, team dinners and set menus, not for a table for four.
+---
+<span class="cm"># Plan a group dinner</span>
+
+1. Ask for the head count, the budget and any allergies, if not given.
+2. Call check_table, then check_menu, for each place you consider.
+3. Work out the cost per person: run scripts/per_head.py BUDGET PEOPLE.
+4. If the group is eight or more, read references/large-groups.md.
+5. Offer one set menu with the total. Do not book until the host says yes.
+
+<span class="cm">## When nothing fits</span>
+Say what is missing (seats, budget or a safe dish) and suggest one change.</code></pre><p class="file">references/large-groups.md</p><pre><code><span class="cm"># Groups of eight or more</span>
+- Ask the restaurant about a deposit before promising a price.
+- Offer a set menu; separate orders slow the kitchen.
+- Confirm the allergy list in writing.</code></pre><p class="file">scripts/per_head.py</p><pre><code><span class="kw">import</span> <span class="va">sys</span>
+
+<span class="va">budget</span>, <span class="va">people</span> = <span class="fn">float</span>(<span class="va">sys</span>.<span class="va">argv</span>[<span class="nu">1</span>]), <span class="fn">int</span>(<span class="va">sys</span>.<span class="va">argv</span>[<span class="nu">2</span>])
+<span class="cm"># keep 15% back for tax and tip</span>
+<span class="fn">print</span>(<span class="st">f&quot;</span>{<span class="va">budget</span> * <span class="nu">0.85</span> / <span class="va">people</span>:<span class="st">.2f</span>}<span class="st"> per person before tax and tip</span><span class="st">&quot;</span>)</code></pre>
+<p>The sums go in a script, because code gets them right every time. <code>per_head.py 250 8</code> prints <code>26.56 per person before tax and tip</code>.</p>
+
+<h2><span class="mk">4. The Description Decides</span></h2>
+<p>At stage one the agent has only the name and description. If those are vague, a good skill is never opened.</p>
+<div class="gfx two"><div><h4>Weak</h4><p>"Helps with dinners."</p><small>Opens for everything or nothing</small></div><div><h4>Clear</h4><p>"Plan a dinner for six or more with a shared budget. Not for a table for four."</p><small>Says what, when, and when not</small></div></div>
+<p>Test it both ways: ask for things that should open the skill and things that shouldn't.</p>
+
+<h2><span class="mk">5. Load It Into Your Agent</span></h2>
+<div class="pick" role="group" aria-label="Choose a cloud"><span>Show me:</span><button type="button" data-c="g" aria-pressed="true">Google Cloud</button><button type="button" data-c="a" aria-pressed="false">AWS</button><button type="button" data-c="z" aria-pressed="false">Azure</button></div><div class="cl cl-g"><p class="who">Google Cloud</p><p class="file">Terminal</p><pre><code>pip install &quot;google-adk[gcp]&quot;</code></pre><p class="file">agent.py</p><pre><code><span class="kw">from</span> <span class="va">google</span>.<span class="va">adk</span>.<span class="va">agents</span> <span class="kw">import</span> <span class="va">Agent</span>
+<span class="kw">from</span> <span class="va">google</span>.<span class="va">adk</span>.<span class="va">skills</span> <span class="kw">import</span> <span class="va">load_skill_from_dir</span>
+<span class="kw">from</span> <span class="va">google</span>.<span class="va">adk</span>.<span class="va">tools</span>.<span class="va">skill_toolset</span> <span class="kw">import</span> <span class="va">SkillToolset</span>
+
+<span class="kw">from</span> <span class="va">tools</span> <span class="kw">import</span> <span class="va">check_menu</span>, <span class="va">check_table</span>
+
+<span class="va">skill</span> = <span class="fn">load_skill_from_dir</span>(<span class="st">&quot;skills/plan-group-dinner&quot;</span>)
+<span class="va">agent</span> = <span class="fn">Agent</span>(<span class="va">name</span>=<span class="st">&quot;dinner_agent&quot;</span>, <span class="va">model</span>=<span class="st">&quot;gemini-flash-latest&quot;</span>,
+              <span class="va">tools</span>=[<span class="va">check_table</span>, <span class="va">check_menu</span>,
+                     <span class="fn">SkillToolset</span>(<span class="va">skills</span>=[<span class="va">skill</span>])])</code></pre><p>The toolset adds tools to list skills, open one, read its files and run its scripts. Running a script needs a code executor, which you set on the toolset. Without one, the agent can read the script and not run it.</p></div><div class="cl cl-a"><p class="who">AWS</p><p class="file">Terminal</p><pre><code>pip install strands-agents</code></pre><p class="file">agent.py</p><pre><code><span class="kw">from</span> <span class="va">strands</span> <span class="kw">import</span> <span class="va">Agent</span>, <span class="va">tool</span>
+<span class="kw">from</span> <span class="va">strands</span>.<span class="va">vended_plugins</span>.<span class="va">skills</span> <span class="kw">import</span> <span class="va">AgentSkills</span>
+
+<span class="kw">from</span> <span class="va">tools</span> <span class="kw">import</span> <span class="va">check_menu</span>, <span class="va">check_table</span>
+
+<span class="va">agent</span> = <span class="fn">Agent</span>(<span class="va">tools</span>=[<span class="fn">tool</span>(<span class="va">check_table</span>), <span class="fn">tool</span>(<span class="va">check_menu</span>)],
+              <span class="va">plugins</span>=[<span class="fn">AgentSkills</span>(<span class="va">skills</span>=<span class="st">&quot;./skills/&quot;</span>)])</code></pre><p>The plugin lists the skills in the prompt and adds one <code>skills</code> tool that opens them. It does not run scripts itself. For that the agent needs a tool that can, inside a sandbox.</p></div><div class="cl cl-z"><p class="who">Azure</p><p class="file">Terminal</p><pre><code>pip install agent-framework-foundry</code></pre><p class="file">agent.py</p><pre><code><span class="kw">from</span> <span class="va">agent_framework</span> <span class="kw">import</span> <span class="va">Agent</span>, <span class="va">SkillsProvider</span>
+
+<span class="kw">from</span> <span class="va">tools</span> <span class="kw">import</span> <span class="va">check_menu</span>, <span class="va">check_table</span>
+
+<span class="va">skills</span> = <span class="va">SkillsProvider</span>.<span class="fn">from_paths</span>(
+    <span class="st">&quot;skills&quot;</span>,
+    <span class="cm"># reading is safe here; running scripts still asks</span>
+    <span class="va">disable_load_skill_approval</span>=<span class="df">True</span>,
+    <span class="va">disable_read_skill_resource_approval</span>=<span class="df">True</span>,
+)
+<span class="va">agent</span> = <span class="fn">Agent</span>(<span class="va">client</span>=<span class="va">client</span>, <span class="va">tools</span>=[<span class="va">check_table</span>, <span class="va">check_menu</span>],
+              <span class="va">context_providers</span>=[<span class="va">skills</span>])   <span class="cm"># client: as in lesson 13</span></code></pre><p>By default this provider asks for approval even to open a skill. The two settings turn that off for reading. To run scripts you also pass a <code>script_runner</code>.</p></div>
+
+<h2><span class="mk">6. A Small Example in Python: What It Costs</span></h2>
+<p class="file">peek.py</p><pre><code><span class="st">&quot;&quot;&quot;Show what an agent sees at each stage of a skill.&quot;&quot;&quot;</span>
+<span class="kw">from</span> <span class="va">pathlib</span> <span class="kw">import</span> <span class="va">Path</span>
+
+<span class="df">def</span> <span class="fn">stages</span>(<span class="va">folder</span>):
+    <span class="va">text</span> = <span class="fn">Path</span>(<span class="va">folder</span>, <span class="st">&quot;SKILL.md&quot;</span>).<span class="fn">read_text</span>()
+    <span class="va">_</span>, <span class="va">front</span>, <span class="va">body</span> = <span class="va">text</span>.<span class="fn">split</span>(<span class="st">&quot;---\n&quot;</span>, <span class="nu">2</span>)
+    <span class="va">extra</span> = [<span class="va">p</span> <span class="kw">for</span> <span class="va">p</span> <span class="df">in</span> <span class="fn">Path</span>(<span class="va">folder</span>).<span class="fn">rglob</span>(<span class="st">&quot;*&quot;</span>)
+             <span class="kw">if</span> <span class="va">p</span>.<span class="fn">is_file</span>() <span class="kw">and</span> <span class="va">p</span>.<span class="va">name</span> != <span class="st">&quot;SKILL.md&quot;</span>]
+    <span class="kw">return</span> {
+        <span class="st">&quot;1. listed (every call)&quot;</span>: <span class="fn">len</span>(<span class="va">front</span>) // <span class="nu">4</span>,
+        <span class="st">&quot;2. opened (when relevant)&quot;</span>: <span class="fn">len</span>(<span class="va">body</span>) // <span class="nu">4</span>,
+        <span class="st">&quot;3. files (if asked for)&quot;</span>: <span class="fn">sum</span>(<span class="fn">len</span>(<span class="va">p</span>.<span class="fn">read_text</span>()) <span class="kw">for</span> <span class="va">p</span> <span class="df">in</span> <span class="va">extra</span>) // <span class="nu">4</span>,
+    }
+
+<span class="kw">for</span> <span class="va">stage</span>, <span class="va">tokens</span> <span class="df">in</span> <span class="fn">stages</span>(<span class="st">&quot;skills/plan-group-dinner&quot;</span>).<span class="fn">items</span>():
+    <span class="fn">print</span>(<span class="st">f&quot;</span>{<span class="va">stage</span>:<span class="st">26</span>}<span class="st"> about </span>{<span class="va">tokens</span>}<span class="st"> tokens</span><span class="st">&quot;</span>)</code></pre><p class="file">What it prints</p><pre><code><span class="nu">1.</span> <span class="fn">listed</span> (<span class="va">every</span> <span class="va">call</span>)     <span class="va">about</span> <span class="nu">42</span> <span class="va">tokens</span>
+<span class="nu">2.</span> <span class="fn">opened</span> (<span class="va">when</span> <span class="va">relevant</span>)  <span class="va">about</span> <span class="nu">118</span> <span class="va">tokens</span>
+<span class="nu">3.</span> <span class="fn">files</span> (<span class="kw">if</span> <span class="va">asked</span> <span class="kw">for</span>)    <span class="va">about</span> <span class="nu">87</span> <span class="va">tokens</span></code></pre>
+<p>Ours is tiny. A real skill can run to thousands of tokens, and the specification suggests keeping <code>SKILL.md</code> under 500 lines and pushing detail into other files.</p>
+
+<h2><span class="mk">7. Treat a Skill Like Code</span></h2>
+<p>A skill is instructions plus scripts that your agent may run. Installing one from a stranger is like running their program.</p>
+<div class="gfx steps"><div class="n q"><i>1</i>Read every file, scripts included</div><u>&darr;</u><div class="n "><i>2</i>Pin the version you read</div><u>&darr;</u><div class="n "><i>3</i>Run scripts in a sandbox with no spare access</div><u>&darr;</u><div class="n end"><i>4</i>Keep approval on for anything that changes things</div></div>
+
+<h2><span class="mk">8. Real-World Example</span></h2>
+<p>Say a finance team closes the books each month.</p>
+<div class="table-wrap"><table>
+<tr><th>Part</th><th>What goes in it</th></tr>
+<tr><td><strong>Description</strong></td><td>"Month end close. Use when reconciling or closing a period."</td></tr>
+<tr><td><strong>SKILL.md</strong></td><td>The order of steps and when to stop and ask</td></tr>
+<tr><td><strong>references/</strong></td><td>Account rules, loaded only for the account in question</td></tr>
+<tr><td><strong>scripts/</strong></td><td>The matching and totals</td></tr>
+<tr><td><strong>Approval</strong></td><td>Before anything is posted to the ledger</td></tr>
+</table></div>
+
+<h2><span class="mk">9. Explain It Like I'm New</span></h2>
+<p>Think of the binder in a workshop.</p>
+<div class="gfx map"><div><span>The tabs on the side</span><i>&darr;</i><b>Listed</b></div><div><span>The section you turn to</span><i>&darr;</i><b>Opened</b></div><div><span>The appendix at the back</span><i>&darr;</i><b>Reference file</b></div><div><span>The torque wrench</span><i>&darr;</i><b>Script</b></div></div>
+
+<h2><span class="mk">10. Where the Clouds Fit In</span></h2>
+<p>A skill folder is an open format, so the same folder moves between clouds. See <a href="https://agentskills.io/specification" target="_blank" rel="noopener">the specification</a>.</p>
+<div class="table-wrap clouds"><table><tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr><tr><td><strong>Loader used here</strong></td><td><a href="https://adk.dev/skills/" target="_blank" rel="noopener">ADK SkillToolset</a></td><td><a href="https://strandsagents.com/docs/user-guide/concepts/plugins/skills/" target="_blank" rel="noopener">Strands AgentSkills</a></td><td><a href="https://learn.microsoft.com/en-us/agent-framework/agents/skills" target="_blank" rel="noopener">Agent Framework SkillsProvider</a></td></tr><tr><td><strong>Running scripts</strong></td><td>Set a code executor</td><td>Give a sandboxed tool</td><td>Pass a script runner</td></tr></table></div>
+
+<h2><span class="mk">11. Summary Table</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Idea</th><th>In one line</th><th>Watch out for</th></tr>
+<tr><td><strong>Skill</strong></td><td>A method in a folder</td><td>One skill doing five jobs</td></tr>
+<tr><td><strong>Description</strong></td><td>Chooses when it opens</td><td>Vague wording</td></tr>
+<tr><td><strong>Stages</strong></td><td>List, open, then files</td><td>A huge SKILL.md</td></tr>
+<tr><td><strong>Scripts</strong></td><td>Exact work in code</td><td>Running what you have not read</td></tr>
+<tr><td><strong>Portability</strong></td><td>Same folder, many tools</td><td>Loaders behave differently</td></tr>
+</table></div>
+
+<h2><span class="mk">12. Key Takeaways</span></h2>
+<ul>
+<li>Put methods in skills and actions in tools.</li>
+<li>The description is what gets a skill used.</li>
+<li>Keep the main file short and push detail into files.</li>
+<li>Check how your toolkit handles scripts and approval.</li>
+<li>Read a skill before you install it.</li>
+</ul>
+
+<h2><span class="mk">What Is Next?</span></h2>
+<p>We now have tools, servers, rules and skills. When there are several agents and many steps, something has to decide who runs when. That is the orchestrator.</p>
+
+<hr class="section-divider">
+<h2><span class="mk">Sources</span></h2>
+<ul>
+<li><a href="https://agentskills.io/specification" target="_blank" rel="noopener">Agent Skills specification</a>.</li>
+<li><a href="https://adk.dev/skills/" target="_blank" rel="noopener">Skills for ADK agents</a>.</li>
+<li><a href="https://strandsagents.com/docs/user-guide/concepts/plugins/skills/" target="_blank" rel="noopener">Skills</a>, Strands Agents docs.</li>
+<li><a href="https://learn.microsoft.com/en-us/agent-framework/agents/skills" target="_blank" rel="noopener">Agent Skills</a>, Microsoft Agent Framework docs.</li>
+</ul>
+<p>The scripts and each toolkit's skill loading were run on a laptop on 31 December 2026 with google-adk 2.17.1, Strands Agents 1.71.0 and Agent Framework 1.29.0, without a live model.</p>
+<div class="lesson-nav"><a href="../mcp-in-depth/">&larr; Lesson 16</a><a href="../orchestrators/">Lesson 18 &rarr;</a></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+<script>
+(function(){
+  var B=[].slice.call(document.querySelectorAll('.pick button')), pick=document.querySelector('.pick');
+  function set(c){document.body.setAttribute('data-cloud',c);B.forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-c')===c)});
+    try{localStorage.setItem('course-cloud',c)}catch(e){}}
+  var q=(location.search.match(/cloud=([gaz])/)||[])[1], s;
+  try{s=localStorage.getItem('course-cloud')}catch(e){}
+  set(q||(/^[gaz]$/.test(s)?s:'g'));
+  B.forEach(function(b){b.onclick=function(){
+    // keep the reader's place while blocks above change height
+    var at=[].slice.call(document.querySelectorAll('h2')).filter(function(h){return h.getBoundingClientRect().top<120}).pop();
+    var y=at&&at.getBoundingClientRect().top;
+    set(b.getAttribute('data-c'));
+    if(at&&pick.getBoundingClientRect().top<=1)window.scrollBy({top:at.getBoundingClientRect().top-y,behavior:'instant'})}});
+})();
+
+(function(){
+  var $=function(i){return document.getElementById(i)}, n=1;
+  var S=[['Listed','The agent sees the name and description of each skill.',42],['Opened','The request matches, so it loads SKILL.md.',160],['Files','Eight people, so it reads large-groups.md and the script.',247]];
+  function show(){$('tl').innerHTML=S.slice(0,n).map(function(x){return '<li><b>'+x[0]+'</b><span>'+x[1]+'</span></li>'}).join('');var t=S[n-1][2];$('lab').textContent='About '+t+' tokens of this skill in context';$('bar').style.width=(t/2.5)+'%';$('nx').disabled=n===3}
+  $('nx').onclick=function(){n++;show()};$('rs').onclick=function(){n=1;show()};show();
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>

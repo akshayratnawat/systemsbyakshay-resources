@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What Makes It an Agent? | @systemsbyakshay</title>
+<meta name="description" content="Lesson 1 of the agent engineering course: what an AI agent is, how it differs from a chatbot, what it is made of, and when you don't need one.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds td{vertical-align:top}@media(max-width:560px){.clouds th,.clouds td{font-size:12px!important;padding:8px 4px!important}.clouds code{font-size:9.5px;padding:2px 1px;letter-spacing:-.02em}.clouds th{letter-spacing:0}}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 1</div>
+  <h1>What Makes It an Agent?</h1>
+  <div class="sub">A chatbot tells you how. An agent goes and does it.</div>
+  <div class="byline">About 9 minutes &middot; No API key needed</div>
+</div>
+
+<h2><span class="mk">Introduction</span></h2>
+<p>You have probably asked a chatbot for help and got a good answer back. Then you still had to go and do the thing yourself.</p>
+<p>An agent closes that gap. It works out the steps, uses tools to carry them out, checks what came back and changes course when it needs to. This lesson covers what an agent is, what it is made of, and when you need one. We use one example throughout: <strong>booking a dinner table for four on Friday at 7</strong>.</p>
+
+<h2><span class="mk">1. What Is an AI Agent?</span></h2>
+<p><mark>An AI agent is software where a language model decides what to do, and tools carry it out.</mark></p>
+<p>Depending on the tools you give it, an agent can:</p>
+<div class="gfx tiles "><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg><span>Search the web</span></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><span>Look up a database</span></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></svg><span>Call other services (APIs)</span></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/></svg><span>Read and save files</span></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/></svg><span>Send messages</span></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span>Run code</span></div></div>
+<p>What sets it apart is that <strong>you give it the goal, not the steps</strong>. You say "get us a table". The agent decides which restaurant to check first, sees that it is full, picks the next one, and keeps going until it has a table or has to ask you.</p>
+<h3>An easy way to picture it</h3>
+<p>Think of a good personal assistant. Ask for a table and they don't hand you a list of restaurants. They ring around, note who is full, and come back when there is a real decision for you: "Basil Lane at 7. Shall I book it?"</p>
+<p>Your assistant needs three things, and so does an agent.</p>
+<div class="gfx map"><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11c1 1 1 2 1 4h4c0-2 0-3 1-4a6 6 0 0 0-3-11z"/></svg><span>Know-how</span><i>&darr;</i><b>Model</b></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2z"/></svg><span>A phone</span><i>&darr;</i><b>Tools</b></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L4 8M4 3v5h5M4 13a8 8 0 0 0 14 5l2-2M20 21v-5h-5"/></svg><span>Follows up</span><i>&darr;</i><b>Orchestration</b></div></div>
+
+<h2><span class="mk">2. Chatbot vs. Agent</span></h2>
+<div class="table-wrap"><table>
+<tr><th></th><th>Chatbot</th><th>Agent</th></tr>
+<tr><td><strong>Main job</strong></td><td>Answer a question</td><td>Finish a task</td></tr>
+<tr><td><strong>How you use it</strong></td><td>One message at a time</td><td>One goal, many steps</td></tr>
+<tr><td><strong>Tools</strong></td><td>None</td><td>Search, APIs, files and more</td></tr>
+<tr><td><strong>Memory of the task</strong></td><td>The chat so far</td><td>What it tried and what came back</td></tr>
+<tr><td><strong>Who decides next</strong></td><td>You</td><td>The model, within your limits</td></tr>
+<tr><td><strong>When something fails</strong></td><td>You notice and ask again</td><td>It notices and tries another way</td></tr>
+</table></div>
+<p>A simple way to hold it in your head:</p>
+<div class="gfx eq"><div><em>Chatbot</em><p><b>Model</b></p></div><div class="ag"><em>Agent</em><p><b>Model</b> <u>+</u> <b>Tools</b> <u>+</u> <b>Loop</b></p></div></div>
+<p>Real products blur this. A chat app that searches, reads the results and then searches again is behaving as an agent.</p>
+<h3>A concrete example</h3>
+<p>Ask both for a table. The chatbot can only draw on what it learned in training, so it names places and leaves the calls to you. It cannot know who is full tonight. The agent checks each one, and moves on when the answer is no.</p>
+<div class="fig">
+  <div class="fig-title">Find a table for four on Friday</div>
+  <p class="fig-note">Press Play and compare. This is a scripted example.</p>
+  <div class="ctrls"><button class="go" id="duoplay">Play</button></div>
+  <div class="duo"><div><h4>Chatbot</h4><div id="d0"></div></div><div><h4>Agent</h4><div id="d1"></div></div></div>
+</div>
+
+<h2><span class="mk">3. Core Components of an AI Agent</span></h2>
+<p>Agents come in many shapes, but you will find three parts in almost all of them.</p>
+
+<h3>1. The model</h3>
+<p>All the thinking happens here. Its work is to:</p>
+<ul>
+<li>Read your request and work out what you want</li>
+<li>Plan the next step</li>
+<li>Choose a tool and fill in its inputs</li>
+<li>Make sense of what the tool returns</li>
+<li>Write the reply you see</li>
+</ul>
+<p><strong>Which model you pick matters.</strong> Jobs with many steps or tricky judgment calls suit the strongest models, such as Google's large Gemini 4 models or Claude Opus. Sorting, pulling out details and simple questions run well on lighter ones, such as Gemini Flash, which are cheaper and faster. Our dinner booking is an easy job, so try a light model first and move up only if it fails your tests.</p>
+
+<h3>2. The tools</h3>
+<p>These connect the model to the outside world. Take them away and you are back to a chatbot. They fall into three groups:</p>
+<div class="gfx cards"><div class=""><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg><h4>Find out</h4><p>Search restaurants, check seats, read your calendar</p><small>Low risk</small></div><div class="warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/></svg><h4>Do</h4><p>Book, email friends, pay a deposit</p><small>Ask first</small></div><div class=""><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><h4>Work out</h4><p>Split the bill, convert a time zone, run code</p><small>Low risk</small></div></div>
+<p>A tool is usually a function with a name, a description and a list of inputs:</p>
+<div class="gfx tool"><div class="hd"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></svg><b>check_table</b><span>a tool</span></div><dl><dt>Description</dt><dd>Free seats at one place and time</dd><dt>Inputs</dt><dd><span>place : text</span><span>time : text</span></dd></dl></div>
+<p>The model picks tools by reading these. Write a vague description and it will pick the wrong one. <strong>Find out</strong> tools are usually low risk. <strong>Do</strong> tools change things, so ask the person first.</p>
+
+<h3>3. The orchestration layer</h3>
+<p>You write this part in code. It passes messages between the model and the tools, and looks after:</p>
+<div class="gfx duty"><div><b>Loop</b><span>Decide, act, observe, repeat</span></div><div><b>State</b><span>What was tried, and what the model sees next</span></div><div><b>Errors</b><span>What to do if the booking site is down</span></div><div><b>Stopping</b><span>When to finish, and the step limit</span></div><div><b>Guardrails</b><span>Never pay without a yes</span></div></div>
+<p>At its simplest, the loop looks like this:</p>
+<div class="gfx steps">
+<div class="n"><i>1</i>Take the goal</div><u>&darr;</u>
+<div class="n"><i>2</i>Send the goal and the tool list to the model</div><u>&darr;</u>
+<div class="n q"><i>3</i>What does the model ask for?</div>
+<div class="fork"><div><em>An answer</em><u>&darr;</u><div class="n end">Show it and stop</div></div><div><em>A tool call</em><u>&darr;</u><div class="n act">Run it, save the result</div><small>&#8635; back to step 2</small></div></div>
+</div>
+<p>You will often hear this called a <strong>ReAct loop</strong>, short for reasoning plus acting.</p>
+
+<h3>How the three parts fit</h3>
+<div class="gfx arch">
+<div class="io">"Table for four"</div><u>&darr;</u>
+<div class="layer"><em>Orchestration layer</em>
+<div class="box"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11c1 1 1 2 1 4h4c0-2 0-3 1-4a6 6 0 0 0-3-11z"/></svg><b>Model</b><span>decides</span></div>
+<div class="wires"><div><span>&darr;</span>tool call</div><div><span class="up">&uarr;</span>result</div></div>
+<div class="box"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><b>Tools</b><span>do the work</span></div>
+</div>
+<u>&darr;</u><div class="io out">"Basil Lane at 7. Shall I book it?"</div>
+</div>
+
+<h2><span class="mk">4. How the Agent Loop Runs</span></h2>
+<p>Here is that loop on our dinner. Play the first evening, then guess how the second will end before you play it.</p>
+<div class="fig">
+  <div class="fig-title">Watch the loop run</div>
+  <p class="fig-note">Pick an evening, then play it or step through. These runs are scripted.</p>
+  <div class="ctrls" id="cases"></div>
+  <svg viewBox="5 5 480 195" style="max-width:600px;margin:0 auto" role="img" aria-label="A loop from Decide to Act to Observe and back to Decide, with an exit from Decide to Finish">
+    <path class="wire" id="w-act" d="M265 55H325"/><path class="wire" id="w-observe" d="M440 85V150H400"/><path class="wire" id="w-decide" d="M250 150H190V85"/>
+    <path class="wire" id="w-finish" d="M115 55H75V130" stroke-dasharray="5 5"/>
+    <g class="node" id="n-decide"><rect x="115" y="25" width="150" height="60" rx="12"/><text x="190" y="52">Decide</text><text class="s" x="190" y="71">the model</text></g>
+    <g class="node" id="n-act"><rect x="325" y="25" width="150" height="60" rx="12"/><text x="400" y="52">Act</text><text class="s" x="400" y="71">your code</text></g>
+    <g class="node" id="n-observe"><rect x="250" y="120" width="150" height="60" rx="12"/><text x="325" y="147">Observe</text><text class="s" x="325" y="166">see the result</text></g>
+    <g class="node" id="n-finish"><rect x="15" y="130" width="120" height="60" rx="12"/><text x="75" y="157">Finish</text><text class="s" x="75" y="176">or ask you</text></g>
+    <circle id="ball" r="9" style="transform:translate(190px,25px)"/>
+  </svg>
+  <div class="ctrls" style="margin:12px 0 0"><button class="go" id="play">Play</button><button id="step">Step</button><button id="reset">Reset</button></div>
+  <ol id="log" aria-live="polite"></ol>
+</div>
+
+<h2><span class="mk">5. From Simple to Advanced Agents</span></h2>
+<p>"Agent" covers a wide range, from a model that only talks to several agents that learn over time. Each step up gives you more ability, and usually more cost and more to debug.</p>
+<div class="fig">
+  <div class="fig-title">The same dinner, six ways</div>
+  <p class="fig-note">Tap a step. Blue shows what the system has at that step.</p>
+  <div class="stairs" id="stairs"></div>
+  <div class="has" id="has"></div>
+  <p id="stairout" aria-live="polite" style="margin:0;min-height:130px"></p>
+</div>
+<p><mark>Begin with the simplest step that does the job.</mark> Move up when you can point to a task it fails at.</p>
+
+<h2><span class="mk">6. A Small Agent in Python</span></h2>
+<p>The three parts are all here. <code>decide</code> stands in for the model, <code>check_table</code> is the tool, and <code>run</code> is the orchestration layer, with <code>history</code> as its state.</p>
+<pre><code><span class="va">SEATS</span> = {(<span class="st">&quot;Olive House&quot;</span>, <span class="st">&quot;7:00&quot;</span>): <span class="nu">0</span>,
+         (<span class="st">&quot;Olive House&quot;</span>, <span class="st">&quot;8:30&quot;</span>): <span class="nu">0</span>,
+         (<span class="st">&quot;Basil Lane&quot;</span>, <span class="st">&quot;7:00&quot;</span>): <span class="nu">4</span>}
+
+<span class="df">def</span> <span class="fn">check_table</span>(<span class="va">place</span>, <span class="va">time</span>):
+    <span class="kw">return</span> <span class="va">SEATS</span>[(<span class="va">place</span>, <span class="va">time</span>)]
+
+<span class="df">def</span> <span class="fn">decide</span>(<span class="va">goal</span>, <span class="va">history</span>):
+    <span class="st">&quot;&quot;&quot;Stand-in for a model call. Swap in a real model here.&quot;&quot;&quot;</span>
+    <span class="kw">if</span> <span class="va">history</span> <span class="kw">and</span> <span class="va">history</span>[-<span class="nu">1</span>][<span class="st">&quot;seats&quot;</span>] &gt;= <span class="va">goal</span>[<span class="st">&quot;people&quot;</span>]:
+        <span class="va">found</span> = <span class="va">history</span>[-<span class="nu">1</span>]
+        <span class="kw">return</span> {<span class="st">&quot;finish&quot;</span>: <span class="st">f&quot;</span><span class="st">Shall I book </span>{<span class="va">found</span>[<span class="st">&#x27;place&#x27;</span>]}<span class="st"> at </span>{<span class="va">found</span>[<span class="st">&#x27;time&#x27;</span>]}<span class="st">?</span><span class="st">&quot;</span>}
+    <span class="va">tried</span> = [(<span class="va">h</span>[<span class="st">&quot;place&quot;</span>], <span class="va">h</span>[<span class="st">&quot;time&quot;</span>]) <span class="kw">for</span> <span class="va">h</span> <span class="df">in</span> <span class="va">history</span>]
+    <span class="kw">for</span> <span class="va">place</span>, <span class="va">time</span> <span class="df">in</span> <span class="va">SEATS</span>:
+        <span class="kw">if</span> (<span class="va">place</span>, <span class="va">time</span>) <span class="kw">not</span> <span class="df">in</span> <span class="va">tried</span>:
+            <span class="kw">return</span> {<span class="st">&quot;place&quot;</span>: <span class="va">place</span>, <span class="st">&quot;time&quot;</span>: <span class="va">time</span>}
+    <span class="kw">return</span> {<span class="st">&quot;finish&quot;</span>: <span class="st">&quot;Nothing is free. Shall we try Saturday?&quot;</span>}
+
+<span class="df">def</span> <span class="fn">run</span>(<span class="va">goal</span>, <span class="va">max_steps</span>=<span class="nu">5</span>):
+    <span class="va">history</span> = []
+    <span class="kw">for</span> <span class="va">_</span> <span class="df">in</span> <span class="fn">range</span>(<span class="va">max_steps</span>):
+        <span class="va">choice</span> = <span class="fn">decide</span>(<span class="va">goal</span>, <span class="va">history</span>)                          <span class="cm"># decide</span>
+        <span class="kw">if</span> <span class="st">&quot;finish&quot;</span> <span class="df">in</span> <span class="va">choice</span>:
+            <span class="kw">return</span> <span class="va">choice</span>[<span class="st">&quot;finish&quot;</span>]
+        <span class="va">seats</span> = <span class="fn">check_table</span>(<span class="va">choice</span>[<span class="st">&quot;place&quot;</span>], <span class="va">choice</span>[<span class="st">&quot;time&quot;</span>])    <span class="cm"># act</span>
+        <span class="va">history</span>.<span class="fn">append</span>({**<span class="va">choice</span>, <span class="st">&quot;seats&quot;</span>: <span class="va">seats</span>})              <span class="cm"># observe</span>
+    <span class="kw">return</span> <span class="st">&quot;I ran out of steps. Over to you.&quot;</span>
+
+<span class="fn">print</span>(<span class="fn">run</span>({<span class="st">&quot;people&quot;</span>: <span class="nu">4</span>, <span class="st">&quot;day&quot;</span>: <span class="st">&quot;Friday&quot;</span>}))</code></pre>
+<p>It prints <code>Shall I book Basil Lane at 7:00?</code> Change the Basil Lane seats from <code>4</code> to <code>2</code> and it prints <code>Nothing is free. Shall we try Saturday?</code></p>
+<div class="tip-box"><strong>Note:</strong> as written this is still a workflow, because ordinary code picks each step. Swap <code>decide</code> for a model call and it becomes an agent.</div>
+
+<h2><span class="mk">7. When to Use an Agent, and When a Prompt Is Enough</span></h2>
+<p>An agent can do more than a single prompt (one message to a model, one reply). It also costs more, takes longer and can fail in more places.</p>
+<h3>A single prompt is enough when</h3>
+<ul>
+<li>The job takes one step, such as writing the invite</li>
+<li>The model needs no fresh facts and has nothing to do in the world</li>
+<li>Speed matters more than anything else</li>
+</ul>
+<h3>Use an agent when</h3>
+<ul>
+<li>The next move depends on the last result</li>
+<li>It needs live information, such as tonight's free tables</li>
+<li>It has to take real actions</li>
+</ul>
+<h3>Do I need an agent?</h3>
+<div class="flow">
+  <div class="q">Does it need fresh facts or an action?</div><div class="no"><b>No:</b> one question and reply is enough</div>
+  <div class="yes">Yes &darr;</div>
+  <div class="q">Does the next step depend on the last result?</div><div class="no"><b>No:</b> write a workflow</div>
+  <div class="yes">Yes &darr;</div>
+  <div class="q">Can a mistake be caught or undone?</div><div class="no"><b>No:</b> a person approves first</div>
+  <div class="yes">Yes &darr;</div>
+  <div class="q go">Use an agent</div>
+</div>
+<h3>Cost and reliability</h3>
+<p>Every turn of the loop is another call to the model, so you wait longer and pay more. Errors also stack up. At 95% per step, a 3-step run goes fully right about 86 times in 100. At 10 steps it is about 60. This assumes no mistake gets caught and fixed.</p>
+<div class="fig">
+  <div class="fig-title">How many runs get every step right?</div>
+  <label for="acc">Each step is right <b id="accv"></b> of the time</label><input type="range" id="acc" min="80" max="99" value="95">
+  <label for="len">The run takes <b id="lenv"></b> steps</label><input type="range" id="len" min="1" max="20" value="3">
+  <div class="grid" id="grid" aria-hidden="true"></div>
+  <p id="out" aria-live="polite" style="margin:0"></p>
+</div>
+
+<h2><span class="mk">8. Real-World Examples</span></h2>
+<h3>Finding a cover teacher</h3>
+<div class="gfx chain"><p><em>Goal</em>Fill a class when a teacher is off sick</p><ol><li>Check who is free</li><li>Message the best fit</li><li>They say no? Ask the next</li><li>Send the new timetable</li></ol><p class="lv">Level: finishes the job</p></div>
+<h3>Fixing a test that fails only sometimes</h3>
+<div class="gfx chain"><p><em>Goal</em>Find out why it fails</p><ol><li>Run it 20 times</li><li>All 3 failures: just after midnight UTC</li><li>Read the date code</li><li>Two time zones mixed up</li><li>Propose a fix for review</li></ol><p class="lv">Level: plans ahead</p></div>
+<h3>The weekly shopping order</h3>
+<div class="gfx chain"><p><em>Goal</em>The same ten items every Sunday</p><ol><li>Open the saved basket</li><li>Order</li></ol><p class="lv">Level: no agent needed</p></div>
+
+<h2><span class="mk">9. Explain It Like I'm New</span></h2>
+<div class="gfx eli"><div><h4>Chatbot: your brother</h4><p>"Where can I get a cake with no nuts?"</p><p class="r">"Try Mill Road." He stays on the sofa.</p></div>
+<div class="ag"><h4>Agent: your aunt</h4><p>Goes to Mill Road. Shut.</p><p>Tries two more bakeries.</p><p class="r">Rings you: "Found one. Shall I pay?"</p></div></div>
+<p>Both may know the same bakeries. The difference is that your aunt can go and check.</p>
+
+<h2><span class="mk">10. Where the Clouds Fit In</span></h2>
+<p>The three parts you just learned exist on all three big clouds, under different names.</p>
+<div class="table-wrap clouds"><table>
+<tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr>
+<tr><td><strong>Models</strong></td><td>Gemini</td><td>Claude, Nova and others, through Amazon Bedrock</td><td>OpenAI and other models, in Microsoft Foundry</td></tr>
+<tr><td><strong>Build the loop</strong></td><td><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit (ADK)</a></td><td><a href="https://strandsagents.com/docs/user-guide/sdk/deploy/deploy_to_bedrock_agentcore/python/" target="_blank" rel="noopener">Strands Agents</a></td><td><a href="https://learn.microsoft.com/en-us/agent-framework/overview/" target="_blank" rel="noopener">Microsoft Agent Framework</a></td></tr>
+<tr><td><strong>Run it</strong></td><td><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a> (formerly Vertex AI)</td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html" target="_blank" rel="noopener">Bedrock AgentCore Runtime</a></td><td><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-hosted-agent" target="_blank" rel="noopener">Foundry Agent Service</a></td></tr>
+</table></div>
+<p>The ideas carry across, so learn them once. You can mix too: AgentCore, for example, can run agents built with ADK. The hands-on lesson later in this course lets you pick any of the three.</p>
+
+<h2><span class="mk">11. Summary Table</span></h2>
+<div class="table-wrap"><table>
+<tr><th></th><th>Chatbot</th><th>Workflow</th><th>Agent</th></tr>
+<tr><td><strong>Next step</strong></td><td>You</td><td>Code</td><td>Model</td></tr>
+<tr><td><strong>Cost and time</strong></td><td>Low</td><td>Low, predictable</td><td>Higher, varies</td></tr>
+<tr><td><strong>Good for</strong></td><td>Dinner ideas</td><td>Same table every Friday</td><td>A table on a busy night</td></tr>
+</table></div>
+
+<h2><span class="mk">12. Key Takeaways</span></h2>
+<ul>
+<li>An agent has three parts. The model thinks, tools act, and the orchestration layer runs the loop.</li>
+<li>Chatbot: a model. Agent: a model, tools and a loop.</li>
+<li>Use a single prompt when it does the job.</li>
+<li>Begin simple, and add only what a failed task calls for.</li>
+<li>Put your limits in code, not only in the prompt.</li>
+</ul>
+
+<h2><span class="mk">What Is Next?</span></h2>
+<p>Lesson 2 goes inside the model: how it decides what to do, why it sometimes decides badly, and how to choose one.</p>
+
+<hr class="section-divider">
+<h2><span class="mk">Sources</span></h2>
+<ul>
+<li><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents</a>, Anthropic. The difference between workflows and agents, and why to start simple.</li>
+<li><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">LLM agents</a>, Agent Development Kit docs.</li>
+<li><a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">ReAct: Synergizing Reasoning and Acting in Language Models</a>, Yao and others.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">Gemini models</a>, to compare sizes and features.</li>
+</ul>
+
+<div class="lesson-nav"><a href="../">&larr; All lessons</a><a href="../how-the-model-decides/">Next: How the Model Makes Decisions &rarr;</a></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Chatbot and agent, side by side
+  var D=[[['you','Find us a table for four on Friday at 7.'],0,['','Try Olive House or Basil Lane. Fridays are busy, so call early.'],0,0,['','Is there anything else I can help with?']],
+    [['you','Find us a table for four on Friday at 7.'],['','Checking Olive House at 7.'],['','Full. Trying 8:30.'],['','Full too. Trying Basil Lane at 7.'],['','Four seats free.'],['ok','Basil Lane has a table at 7. Shall I book it?']]], dt=[];
+  [0,1].forEach(function(k){$('d'+k).innerHTML=D[k].map(function(m,i){return m?'<div class="msg '+m[0]+(still?' in':'')+'" data-i="'+i+'">'+m[1]+'</div>':''}).join('')});
+  function duo(){dt.forEach(clearTimeout); dt=[]; var ms=document.querySelectorAll('.msg'); [].forEach.call(ms,function(m){m.classList.remove('in')});
+    [].forEach.call(ms,function(m){dt.push(setTimeout(function(){m.classList.add('in')},still?0:200+m.dataset.i*1300))}); $('duoplay').textContent='Play again'}
+  $('duoplay').onclick=duo;
+  // The loop
+  var A=[['decide','Start with Olive House at 7.'],['act','Check Olive House at 7'],['observe','Full.'],['decide','Try 8:30.'],['act','Check Olive House at 8:30']],
+    B=A.concat([['observe','Full.'],['decide','Try Basil Lane at 7.'],['act','Check Basil Lane at 7']]);
+  var C={'Basil Lane is free':B.concat([['observe','Four seats free.'],['finish','Basil Lane has a table at 7. Shall I book it?','done']]),
+    'Olive House has 8:30':A.concat([['observe','Four seats free.'],['finish','8:30 is free. Is that too late, or shall I try elsewhere?','stop']]),
+    'Everything is full':B.concat([['observe','Full.'],['finish','Nothing is free. Shall we try Saturday?','stop']])};
+  var P={decide:[190,25],act:[400,25],observe:[325,120],finish:[75,130]}, cur=Object.keys(C)[0], i=0, t=null;
+  $('cases').innerHTML=Object.keys(C).map(function(k){return '<button data-k="'+k+'">'+k+'</button>'}).join('');
+  function clear(){['decide','act','observe','finish'].forEach(function(n){$('n-'+n).setAttribute('class','node');$('w-'+n).setAttribute('class','wire')})}
+  function halt(){clearInterval(t); t=null; $('play').textContent='Play'}
+  function move(n){$('ball').style.transform='translate('+P[n][0]+'px,'+P[n][1]+'px)'}
+  function reset(){halt(); i=0; clear(); move('decide'); $('log').innerHTML=''; $('step').disabled=false;
+    [].forEach.call($('cases').children,function(b){b.setAttribute('aria-pressed',b.dataset.k===cur)})}
+  function step(){var s=C[cur][i]; if(!s)return; clear(); if(i)$('w-'+s[0]).setAttribute('class','wire on'); $('n-'+s[0]).setAttribute('class','node '+(s[2]||'on')); move(s[0]);
+    var li=document.createElement('li'),b=document.createElement('b'); b.textContent=s[0].charAt(0).toUpperCase()+s[0].slice(1); li.append(b,s[1]); $('log').append(li);
+    if(++i>=C[cur].length){halt(); $('step').disabled=true}}
+  $('cases').onclick=function(e){if(e.target.dataset.k){cur=e.target.dataset.k; reset()}};
+  $('step').onclick=function(){halt(); step()}; $('reset').onclick=reset;
+  $('play').onclick=function(){if(t){halt();return} if(i>=C[cur].length)reset(); $('play').textContent='Pause'; t=setInterval(step,1600); step()};
+  reset();
+  // Four steps up
+  var H=['Model','Tools','Memory','Planning','Other agents','Learning'], U=[
+    ['Gives ideas',[1,0,0,0,0,0],'It suggests Olive House and Basil Lane. It can\'t tell you if either has a table.','You only need an idea or an answer.'],
+    ['Looks it up',[1,1,0,0,0,0],'It checks Olive House and reports back: "Full at 7." Then it waits for you.','One quick check settles it.'],
+    ['Finishes the job',[1,1,1,0,0,0],'It works through the list, remembers what was full, and comes back with a table to confirm.','The path depends on what it finds.'],
+    ['Plans ahead',[1,1,1,1,0,0],'It plans the evening before acting: table first, then travel. It checks the result against your request, such as four seats and the right day.','The job has several steps that depend on each other.'],
+    ['Works as a team',[1,1,1,1,1,0],'One agent finds the table, another arranges the taxi, a third checks the menu for allergies. A lead agent puts it together.','The job has separate parts that need different tools.'],
+    ['Learns from past runs',[1,1,1,1,1,1],'It saves what went well, such as "they liked Basil Lane", and uses it next time. This is usually saved notes and feedback, not retraining the model.','The job repeats, and you can check that it really gets better.']], u=0;
+  $('stairs').innerHTML=U.map(function(x,k){return '<button data-k="'+k+'" style="min-height:'+(58+k*22)+'px">'+x[0]+'</button>'}).join('');
+  function stair(){
+    [].forEach.call($('stairs').children,function(b,k){b.setAttribute('aria-pressed',k===u); b.className=k<u?'past':''});
+    $('has').innerHTML=H.map(function(h,k){return '<span class="'+(U[u][1][k]?'y':'')+'">'+h+'</span>'}).join('');
+    $('stairout').innerHTML='<strong>What happens:</strong> '+U[u][2]+'<br><strong>Enough when:</strong> '+U[u][3];
+  }
+  $('stairs').onclick=function(e){if(e.target.dataset.k){u=+e.target.dataset.k; stair()}}; stair();
+  // Errors add up
+  $('grid').innerHTML=new Array(101).join('<i></i>');
+  function calc(){var a=+$('acc').value,n=+$('len').value,p=Math.round(Math.pow(a/100,n)*100);
+    $('accv').textContent=a+'%'; $('lenv').textContent=n;
+    [].forEach.call($('grid').children,function(c,j){c.className=j<p?'y':''});
+    $('out').innerHTML='About <strong>'+p+' in 100</strong> runs get every step right.'}
+  $('acc').oninput=$('len').oninput=calc; calc();
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>

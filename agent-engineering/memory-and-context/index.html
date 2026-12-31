@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory and Context | @systemsbyakshay</title>
+<meta name="description" content="Lesson 5 of the agent engineering course: the context window, keeping it small, kinds of memory, what to save, how to get it back and what can go wrong.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/course.css">
+<link rel="stylesheet" href="../../assets/css/article-enhance.css">
+<style>
+  .node rect{fill:#fff;stroke:#d6d1c7;stroke-width:2;transition:fill .3s,stroke .3s}
+  .node text{font:700 16px Inter,sans-serif;fill:#0a0a0a;text-anchor:middle;transition:fill .3s}
+  .node .s{font:500 12.5px Inter,sans-serif;fill:#6e6a64}
+  .node.on rect{fill:#2563eb;stroke:#2563eb}.node.on text{fill:#fff}
+  .node.done rect{fill:#16a34a;stroke:#16a34a}.node.done text{fill:#fff}
+  .node.stop rect{fill:#b45309;stroke:#b45309}.node.stop text{fill:#fff}
+  .wire{fill:none;stroke:#bdb7ab;stroke-width:2}
+  .wire.on{stroke:#2563eb;stroke-width:3;stroke-dasharray:7 6;animation:flow .8s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  @media(prefers-reduced-motion:reduce){.wire.on{animation:none}}
+  #log li:last-child{background:rgba(37,99,235,.06)}
+  #ball{fill:#FFD700;stroke:#0a0a0a;stroke-width:2;transition:transform .55s ease-in-out}
+  #log{list-style:none;margin:16px 0 0;min-height:178px;font-size:14.5px}
+  #log li{padding:7px 0;border-top:1px solid #f0ede6;margin:0}
+  #log b{display:inline-block;width:74px;color:#2563eb}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .duo>div{border:1px solid #e8e4dc;border-radius:12px;padding:14px;background:#f9f8f4;min-height:330px}
+  .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
+  .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
+  .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
+  .gfx{margin:16px 0 22px}.gfx *{box-sizing:border-box}
+  .gfx .ic{width:28px;height:28px;fill:none;stroke:#2563eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .gfx p{margin:0}.gfx u{text-decoration:none;display:block;text-align:center;color:#2563eb;font-size:20px;line-height:1.5;animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){.gfx u,.gfx .wires span{animation:none!important}}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:600 14px/1.35 Inter,sans-serif}
+  .map,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .map>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px}
+  .map i{font-style:normal;color:#2563eb}.map b{background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .cards>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:14px}
+  .cards>div.warn{border-top-color:#d97706}.cards>div.warn .ic{stroke:#d97706}
+  .cards h4,.eli h4{margin:8px 0 6px;font-size:16px}.cards p{font-size:14px;line-height:1.5}
+  .cards small{display:inline-block;margin-top:10px;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#dbe6ff}.cards .warn small{background:#fde8c7}
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+  .eq>div,.eli>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px;text-align:center}.eq .ag,.eli .ag{border-color:#2563eb;background:#f3f6ff}
+  .eq em,.stack em,.chain em{display:block;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-bottom:8px}
+  .eq b{display:inline-block;border:2px solid #0a0a0a;border-radius:9px;padding:6px 12px;background:#fff;margin:3px 0}.eq u{display:inline;animation:none}
+  .tool{border:2px solid #0a0a0a;border-radius:14px;overflow:hidden;background:#fff;max-width:520px}
+  .tool .hd{display:flex;align-items:center;gap:10px;background:#0a0a0a;color:#fff;padding:12px 14px;font-family:'JetBrains Mono',monospace}.tool .hd .ic{stroke:#ffe98a}
+  .tool .hd span{margin-left:auto;font:700 11px Inter,sans-serif;background:#ffe98a;color:#0a0a0a;border-radius:99px;padding:3px 9px}
+  .tool dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:14px;margin:0;font-size:14px}.tool dt{font-weight:700}.tool dd{margin:0}
+  .tool dd span{display:inline-block;font:500 12.5px 'JetBrains Mono',monospace;background:#dbe6ff;border-radius:6px;padding:3px 8px;margin:0 6px 4px 0}
+  .duty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .duty>div{grid-column:span 2;background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:12px}.duty>div:nth-child(n+4){grid-column:span 3}
+  .duty b{display:block;font-size:15px;margin-bottom:4px}.duty span{font-size:13.5px;line-height:1.45;display:block}
+  .steps,.arch{max-width:520px;margin-left:auto;margin-right:auto;text-align:center}
+  .steps .n{position:relative;background:#fff;border:2px solid #d6d1c7;border-radius:12px;padding:12px 14px;font:600 14.5px/1.4 Inter,sans-serif}
+  .steps .n i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#0a0a0a;color:#fff;font-size:12.5px;margin-right:8px}
+  .steps .q{border-color:#2563eb;background:#f3f6ff}.steps .end{border-color:#16a34a;background:#e6f6ea}.steps .act{border-color:#2563eb}
+  .steps .fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.steps .fork em{font-style:normal;font-weight:700;font-size:13px;background:#ffe98a;border-radius:6px;padding:2px 8px}
+  .steps small{display:block;margin-top:8px;font-weight:700;color:#2563eb;font-size:13px}
+  .arch .io{display:inline-block;background:#0a0a0a;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:14px}.arch .out{background:#16a34a}
+  .arch .layer{border:2px dashed #2563eb;border-radius:18px;padding:14px;background:#f3f6ff}.arch .layer>em{font-style:normal;font-weight:700;display:inline-block;background:#ffe98a;border-radius:6px;padding:2px 10px;margin-bottom:12px;font-size:14px}
+  .arch .box{background:#fff;border:2px solid #0a0a0a;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px}.arch .box span{color:#6e6a64;font-size:13px}
+  .arch .wires{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600;padding:6px 0}.arch .wires span{display:block;color:#2563eb;font-size:22px;animation:nudge 1.6s ease-in-out infinite}
+  .arch .wires span.up{animation-direction:reverse;animation-delay:.8s}
+  .chain{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.chain em{display:inline;margin-right:8px}
+  .chain ol{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;align-items:flex-start;gap:22px;counter-reset:c}
+  .chain li{counter-increment:c;position:relative;background:#f3f6ff;border:1.5px solid #c5d6fb;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0;min-width:min(100%,340px)}
+  .chain li::before{content:counter(c) ". ";font-weight:700;color:#2563eb}.chain li+li::after{content:"\2193";position:absolute;left:16px;top:-20px;color:#2563eb}
+  .chain .lv{display:inline-block;font-weight:700;font-size:12.5px;background:#ffe98a;border-radius:99px;padding:3px 11px}
+  .eli{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eli>div{text-align:left}.eli p{font-size:14px;background:#fff;border:1px solid #e8e4dc;border-radius:10px;padding:8px 10px;margin-top:8px}.eli p.r{background:#ffe98a;border-color:#f2d85c}
+  .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
+    .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds td{vertical-align:top}@media(max-width:560px){.clouds th,.clouds td{font-size:12px!important;padding:8px 4px!important}.clouds code{font-size:9.5px;padding:2px 1px;letter-spacing:-.02em}.clouds th{letter-spacing:0}}
+  .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
+  .has span.y{background:#2563eb;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
+  .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:14px}.two>div.yes{border-top:6px solid #16a34a}.two>div.not{border-top:6px solid #d97706}
+  .two h4{font-size:15px;margin:0 0 8px}.two ul{margin:0 0 0 18px}.two li{font-size:13.5px;line-height:1.5;margin-bottom:6px}
+  .toks{display:flex;flex-wrap:wrap;gap:4px}.toks span{font:500 15px 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:#dbe6ff;white-space:pre}
+  .toks span:nth-child(3n+2){background:#ffe98a}.toks span:nth-child(3n){background:#d3f0dc}
+  .bars{margin-top:14px}.bar{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:8px;font-size:13.5px}
+  .bar i{display:block;height:16px;border-radius:5px;background:#2563eb;transition:width .4s}.bar.cut i{background:#d6d1c7}.bar.cut{color:#8a867f}.bar b{text-align:right;font-size:13px}
+  .sentence{font:600 16px/1.7 'JetBrains Mono',monospace;background:#f9f8f4;border:1px solid #e8e4dc;border-radius:10px;padding:12px;margin-bottom:6px;min-height:54px}
+  .win{display:flex;height:42px;border-radius:10px;overflow:hidden;background:#f1eee7;border:2px solid #0a0a0a;margin:10px 0}.win i{display:block;transition:width .3s}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+  .att{display:flex;flex-wrap:wrap;gap:6px}.att span{padding:7px 10px;border-radius:8px;font-size:15px;border:1px solid #e8e4dc}
+  .think{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.think>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px;text-align:center}
+  .think em{display:block;font-style:normal;font-weight:700;margin-bottom:8px}.think small{display:block;font-size:13px;line-height:1.45;color:#55514b}
+  .think b{display:inline-block;margin-top:8px;font-size:12px;border-radius:99px;padding:3px 10px;background:#f1eee7}.think .win2{border-color:#16a34a;background:#e6f6ea}.think .win2 b{background:#16a34a;color:#fff}
+  .six{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.six>div{background:#fff;border:2px solid #e8e4dc;border-left:6px solid #2563eb;border-radius:12px;padding:11px 12px}
+  .six b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#2563eb;margin-bottom:4px}.six span{font-size:13.5px;line-height:1.5;display:block}
+  input[type=range]{width:100%}.fig label{display:block;font-size:14px;margin:8px 0 2px}
+  @media(max-width:560px){.two,.think,.six{grid-template-columns:1fr}.bar{grid-template-columns:96px minmax(0,1fr) 42px}}
+  .msgbox{background:#0a0a0a;color:#e8e8e8;border-radius:10px;padding:12px;font:500 12.5px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:96px}
+  .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.who div{border:2px solid #e8e4dc;border-radius:10px;padding:8px;text-align:center;font-weight:700;font-size:13.5px;transition:background .25s,border-color .25s}
+  .who div.on{background:#ffe98a;border-color:#0a0a0a}
+  .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.par>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px}.par h4{margin:0 0 8px;font-size:15px}
+  .par span{display:block;border-radius:8px;background:#dbe6ff;font-size:13px;padding:7px 9px;margin-bottom:6px}.par .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.par p{font-size:13.5px}
+  .cnt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cnt div{border:2px solid #e8e4dc;border-radius:12px;padding:10px;text-align:center;font-size:13.5px}.cnt b{display:block;font-size:30px}.cnt .ok{border-color:#16a34a;background:#e6f6ea}
+  @media(max-width:560px){.par{grid-template-columns:1fr}.who div{font-size:12px}}
+  .gfx.cards:has(>div:nth-child(4)),.gfx.map:has(>div:nth-child(4)){grid-template-columns:1fr 1fr}
+  @media(max-width:560px){.gfx.cards:has(>div:nth-child(4)){grid-template-columns:1fr}}
+  .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:10px;align-items:flex-start;border:2px solid #e8e4dc;border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:6px;font-size:14px}
+  .tl b{flex:0 0 62px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 0;text-align:center;background:#dbe6ff}
+  .tl li.code b{background:#eceae4}.tl li.check b{background:#ffe98a}.tl li.you b{background:#d8f0dd}
+  .wbar{display:flex;height:34px;border:2px solid #0a0a0a;border-radius:10px;overflow:hidden;background:#fff;margin:10px 0 4px}
+  .wbar span{display:block;transition:width .3s}.wbar .s0{background:#0a0a0a}.wbar .s1{background:#2563eb}.wbar .s2{background:#ffe98a}.wbar .s3{background:#22a06b}
+  .key{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;margin-bottom:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;border:1px solid #0a0a0a}
+  .ans{border:2px solid #e8e4dc;border-radius:10px;padding:10px;font-size:14px;font-weight:700;background:#fff}.ans.ok{border-color:#22a06b}.ans.no{border-color:#d97706;background:#fff4e2}
+  @media(prefers-reduced-motion:reduce){.wbar span{transition:none}}
+</style>
+</head>
+<body>
+
+<a href="../" class="back">&larr; Agent engineering course</a>
+
+<div class="header">
+  <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 5</div>
+  <h1>Memory and Context</h1>
+  <div class="sub">What the model reads now, and what you keep for later.</div>
+  <div class="byline">About 12 minutes &middot; No API key needed</div>
+</div>
+
+<h2><span class="mk">Introduction</span></h2>
+<p>A week after that Friday dinner you type: <strong>"Book us somewhere again, same people."</strong></p>
+<p>A good friend would know who "us" is, and that Sam cannot eat nuts. A model knows neither. Each call starts blank, and it only knows what you put in front of it. This lesson is about choosing what goes in, and what to keep for later.</p>
+
+<h2><span class="mk">1. Context and Memory Are Different Things</span></h2>
+<p><mark>Context is what the model reads on this call. Memory is what your system saves and can bring back later.</mark></p>
+<div class="gfx two"><div class="yes"><h4>Context</h4><p>What you say to a friend on the phone. They can act on it straight away, the call has a limit, and you say it again next time you ring.</p></div><div><h4>Memory</h4><p>What that friend writes in their diary. It lasts, but it only helps if they look it up before answering you.</p></div></div>
+<p>So "the agent remembers" really means: <strong>your code saved something, found it again and added it to the context.</strong></p>
+
+<h2><span class="mk">2. What Fills the Window</span></h2>
+<p>The <strong>context window</strong> is the most the model can read at once, measured in tokens. It holds more than your question:</p>
+<div class="gfx cards"><div class=""><h4>Instructions</h4><p>Rules and role, such as "ask before booking"</p><small>Every call</small></div><div class=""><h4>Tools</h4><p>Names, descriptions and inputs from lesson 3</p><small>Every call</small></div><div class=""><h4>History</h4><p>Messages, plans and tool results so far</p><small>Keeps growing</small></div><div class="warn"><h4>Fetched facts</h4><p>Memory and documents brought in for this step</p><small>Only what fits the job</small></div></div>
+<p>A bigger window helps, but it is not a fix. Long, cluttered input costs more, runs slower, and makes it easier for the model to miss the line that matters. Some people call this <strong>context rot</strong>. The signs: it forgets a rule you gave early, repeats a step, or acts on an old fact.</p>
+
+<h2><span class="mk">3. Keeping the Window Small</span></h2>
+<p>The work is deciding what to send. This is often called <strong>context engineering</strong>. Try it:</p>
+<div class="fig">
+  <div class="fig-title">Is Sam's allergy still there?</div>
+  <p class="fig-note">You mentioned it in the first message. Drag the slider and switch strategy. The sizes are made up and much smaller than a real window.</p>
+  <div class="ctrls" id="strat"></div>
+  <label for="turns">Messages so far: <b id="turnsv"></b></label><input type="range" id="turns" min="1" max="30" value="4">
+  <div class="wbar" aria-hidden="true"><span class="s0" id="b0"></span><span class="s1" id="b1"></span><span class="s2" id="b2"></span><span class="s3" id="b3"></span></div>
+  <div class="key"><span><i style="background:#0a0a0a"></i>Instructions and tools</span><span><i style="background:#2563eb"></i>Messages</span><span><i style="background:#ffe98a"></i>Summary</span><span><i style="background:#22a06b"></i>Saved facts</span></div>
+  <p id="size" style="margin:0 0 8px;font-size:14px"></p>
+  <div class="ans" id="ans" aria-live="polite"></div>
+</div>
+<div class="gfx six"><div><b>Trim</b><span>Drop the oldest messages. Cheap, but early details vanish.</span></div><div><b>Summarize</b><span>Replace old messages with a short note. A summary can leave things out.</span></div><div><b>Pin</b><span>Always send the goal, rules and hard limits, however long the run gets.</span></div><div><b>Shrink results</b><span>Keep the 3 lines a decision needs, not the whole web page.</span></div><div><b>Park it outside</b><span>Save a long file or result elsewhere and keep only its name, then read it when needed.</span></div><div><b>Split the job</b><span>Give a side task its own fresh context and bring back the answer.</span></div></div>
+<p><strong>A practical default:</strong> pin the rules and limits, keep the latest messages, summarize the rest, and fetch everything else when a step needs it.</p>
+
+<h2><span class="mk">4. Kinds of Memory</span></h2>
+<p>Not everything worth keeping is the same kind of thing.</p>
+<div class="table-wrap"><table>
+<tr><th>Kind</th><th>Answers</th><th>Dinner example</th><th>How long</th></tr>
+<tr><td><strong>Working, or short-term</strong></td><td>What are we doing now?</td><td>Olive House was full</td><td>This conversation</td></tr>
+<tr><td><strong>Facts</strong></td><td>What is true about these people?</td><td>Sam cannot eat nuts</td><td>Until it changes</td></tr>
+<tr><td><strong>Past events</strong></td><td>What happened before?</td><td>Basil Lane went well on Friday</td><td>Months, maybe</td></tr>
+<tr><td><strong>How-to</strong></td><td>How do we do this here?</td><td>Always confirm the price before booking</td><td>Until the rule changes</td></tr>
+</table></div>
+<p>You will also see the names <strong>semantic</strong> (facts), <strong>episodic</strong> (events) and <strong>procedural</strong> (how-to). How-to memory often lives in instruction files and skills that people write, not in anything the agent learns by itself.</p>
+<p>And documents? A restaurant's menu is not a memory of you. Looking things up in documents is usually called <strong>RAG</strong>, and it gets its own lesson.</p>
+
+<h2><span class="mk">5. Deciding What to Save</span></h2>
+<p>Saving everything is easy and unhelpful. Old chatter then comes back and competes with what matters.</p>
+<div class="gfx steps"><div class="n q"><i>1</i>Will this matter after today? If not, leave it in the chat</div><u>&darr;</u><div class="n q"><i>2</i>Is it something the user would expect you to keep? If it is private, ask</div><u>&darr;</u><div class="n "><i>3</i>Does it replace something? Update it, do not add a second version</div><u>&darr;</u><div class="n end"><i>4</i>Save it with who said it and when</div></div>
+<p>"Sam is eating nuts again after new tests" must <strong>replace</strong> the old line. Two facts that disagree are worse than one, because the model picks either.</p>
+
+<h2><span class="mk">6. Getting It Back</span></h2>
+<div class="gfx two"><div class="yes"><h4>Look up by key</h4><p>"Sam, food". Exact and predictable. Use it for facts you can name, and always load hard limits this way.</p></div><div><h4>Search by meaning</h4><p>"Places we enjoyed" can find "Basil Lane went well". Flexible, but it can miss or bring back the wrong thing.</p></div></div>
+<p>Many agents use both: an ordinary database for facts, and a search index for past conversations. Either way, bring back <strong>a few relevant items</strong>, not the whole store.</p>
+
+<h2><span class="mk">7. When Memory Goes Wrong</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Problem</th><th>What it looks like</th><th>Protection</th></tr>
+<tr><td><strong>Stale</strong></td><td>Books a place that closed</td><td>Dates, expiry, check before acting</td></tr>
+<tr><td><strong>Wrong</strong></td><td>Saved a guess as a fact</td><td>Save what people said, keep the source</td></tr>
+<tr><td><strong>Mixed up</strong></td><td>One user sees another's details</td><td>Separate storage by user, enforced in code</td></tr>
+<tr><td><strong>Poisoned</strong></td><td>Text on a web page gets saved as a rule</td><td>Never save instructions from tool results</td></tr>
+<tr><td><strong>Unwanted</strong></td><td>Keeps something private</td><td>Let users see, correct and delete</td></tr>
+</table></div>
+<p>Poisoning deserves care. A bad line in one answer is a one-off. A bad line in memory comes back <strong>every time</strong>.</p>
+
+<h2><span class="mk">8. A Small Example in Python</span></h2>
+<p>This saves facts, replaces an old budget and builds the context for one call.</p>
+<pre><code><span class="cm"># A tiny memory: save facts, let new ones replace old ones,</span>
+<span class="cm"># and put only the useful ones into the next model call.</span>
+<span class="va">memory</span> = {}
+
+<span class="df">def</span> <span class="fn">remember</span>(<span class="va">person</span>, <span class="va">topic</span>, <span class="va">value</span>, <span class="va">source</span>):
+    <span class="va">memory</span>[(<span class="va">person</span>, <span class="va">topic</span>)] = {<span class="st">&quot;value&quot;</span>: <span class="va">value</span>, <span class="st">&quot;source&quot;</span>: <span class="va">source</span>}
+
+<span class="df">def</span> <span class="fn">forget</span>(<span class="va">person</span>, <span class="va">topic</span>):
+    <span class="va">memory</span>.<span class="fn">pop</span>((<span class="va">person</span>, <span class="va">topic</span>), <span class="df">None</span>)
+
+<span class="df">def</span> <span class="fn">recall</span>(<span class="va">people</span>, <span class="va">topics</span>):
+    <span class="kw">return</span> [<span class="st">f&quot;</span>{<span class="va">p</span>}<span class="st">, </span>{<span class="va">t</span>}<span class="st">: </span>{<span class="va">memory</span>[<span class="va">p</span>, <span class="va">t</span>][<span class="st">&#x27;value&#x27;</span>]}<span class="st">&quot;</span>
+            <span class="kw">for</span> <span class="va">p</span> <span class="df">in</span> <span class="va">people</span> <span class="kw">for</span> <span class="va">t</span> <span class="df">in</span> <span class="va">topics</span> <span class="kw">if</span> (<span class="va">p</span>, <span class="va">t</span>) <span class="df">in</span> <span class="va">memory</span>]
+
+<span class="df">def</span> <span class="fn">build_context</span>(<span class="va">request</span>, <span class="va">people</span>, <span class="va">topics</span>, <span class="va">chat</span>, <span class="va">keep</span>=<span class="nu">2</span>):
+    <span class="va">lines</span> = [<span class="st">&quot;Rule: ask before booking.&quot;</span>]
+    <span class="va">lines</span> += <span class="fn">recall</span>(<span class="va">people</span>, <span class="va">topics</span>)
+    <span class="va">lines</span> += <span class="va">chat</span>[-<span class="va">keep</span>:]  <span class="cm"># only the latest messages</span>
+    <span class="va">lines</span>.<span class="fn">append</span>(<span class="st">&quot;Request: &quot;</span> + <span class="va">request</span>)
+    <span class="kw">return</span> <span class="st">&quot;\n&quot;</span>.<span class="fn">join</span>(<span class="va">lines</span>)
+
+<span class="fn">remember</span>(<span class="st">&quot;Sam&quot;</span>, <span class="st">&quot;food&quot;</span>, <span class="st">&quot;no nuts&quot;</span>, <span class="st">&quot;you, 12 Dec&quot;</span>)
+<span class="fn">remember</span>(<span class="st">&quot;You&quot;</span>, <span class="st">&quot;budget&quot;</span>, <span class="st">&quot;$100&quot;</span>, <span class="st">&quot;you, 12 Dec&quot;</span>)
+<span class="fn">remember</span>(<span class="st">&quot;You&quot;</span>, <span class="st">&quot;films&quot;</span>, <span class="st">&quot;comedies&quot;</span>, <span class="st">&quot;you, 3 Nov&quot;</span>)
+<span class="fn">remember</span>(<span class="st">&quot;You&quot;</span>, <span class="st">&quot;budget&quot;</span>, <span class="st">&quot;$120&quot;</span>, <span class="st">&quot;you, today&quot;</span>)  <span class="cm"># replaces $100</span>
+
+<span class="va">chat</span> = [<span class="st">&quot;Hi!&quot;</span>, <span class="st">&quot;Olive House was full.&quot;</span>, <span class="st">&quot;Basil Lane was great.&quot;</span>]
+<span class="fn">print</span>(<span class="fn">build_context</span>(<span class="st">&quot;Dinner on Friday, same people&quot;</span>,
+                    [<span class="st">&quot;You&quot;</span>, <span class="st">&quot;Sam&quot;</span>], [<span class="st">&quot;food&quot;</span>, <span class="st">&quot;budget&quot;</span>], <span class="va">chat</span>))</code></pre>
+<p>The output has the rule, the new $120 budget, Sam's allergy, the last two messages and the request. The film taste stays in memory, because this job does not need it. A real agent would use a database, and the model would suggest what to save.</p>
+
+<h2><span class="mk">9. Real-World Example</span></h2>
+<p>A broadband support agent.</p>
+<div class="table-wrap"><table>
+<tr><th>Information</th><th>Where it lives</th><th>Why</th></tr>
+<tr><td><strong>This chat so far</strong></td><td>Short-term, trimmed</td><td>Needed now</td></tr>
+<tr><td><strong>Plan, address, router model</strong></td><td>Account database, looked up by key</td><td>Must be exact</td></tr>
+<tr><td><strong>Last month's fault and the fix</strong></td><td>Past events, searched</td><td>Saves repeating steps</td></tr>
+<tr><td><strong>Refund rules</strong></td><td>Documents, fetched when asked</td><td>Change often</td></tr>
+<tr><td><strong>Card number</strong></td><td>Not saved</td><td>No reason to keep it</td></tr>
+</table></div>
+
+<h2><span class="mk">10. Explain It Like I'm New</span></h2>
+<p>Picture a doctor between patients.</p>
+<div class="gfx map"><div><span>What you are saying right now</span><i>&darr;</i><b>Context</b></div><div><span>Your file in the cabinet</span><i>&darr;</i><b>Memory</b></div><div><span>Reading the allergy line first</span><i>&darr;</i><b>Pinning</b></div><div><span>"Seen in May, sore knee"</span><i>&darr;</i><b>Summary</b></div></div>
+<p>A good doctor does not reread ten years of notes. They pull out the few lines that matter today.</p>
+
+<h2><span class="mk">11. Where the Clouds Fit In</span></h2>
+<p>Each cloud separates the current conversation from longer-term memory.</p>
+<div class="table-wrap clouds"><table>
+<tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr>
+<tr><td><strong>This conversation</strong></td><td>Session and state in <a href="https://adk.dev/sessions/memory/" target="_blank" rel="noopener">ADK</a></td><td>AgentCore short-term memory</td><td>Conversations in <a href="https://learn.microsoft.com/en-us/agent-framework/concepts/agents/conversations/" target="_blank" rel="noopener">Agent Framework</a></td></tr>
+<tr><td><strong>Across conversations</strong></td><td><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank" target="_blank" rel="noopener">Memory Bank</a></td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-configuring-built-in-strategies.html" target="_blank" rel="noopener">AgentCore long-term memory</a></td><td><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-memory" target="_blank" rel="noopener">Memory in Foundry</a> (preview)</td></tr>
+<tr><td><strong>Keep history small</strong></td><td><a href="https://adk.dev/context/compaction/" target="_blank" rel="noopener">Context compaction</a> in ADK</td><td><a href="https://strandsagents.com/docs/user-guide/sdk/agents/conversation-management/" target="_blank" rel="noopener">Conversation management</a> in Strands</td><td><a href="https://learn.microsoft.com/en-us/agent-framework/concepts/agents/conversations/compaction" target="_blank" rel="noopener">Compaction</a> in Agent Framework</td></tr>
+</table></div>
+<p>These tools store and shorten. You still decide what is worth keeping and who may see it.</p>
+
+<h2><span class="mk">12. Summary Table</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Idea</th><th>In one line</th><th>Watch out for</th></tr>
+<tr><td><strong>Context</strong></td><td>What the model reads now</td><td>Clutter and cost</td></tr>
+<tr><td><strong>Memory</strong></td><td>What you save for later</td><td>Stale or private data</td></tr>
+<tr><td><strong>Summarize</strong></td><td>Shorter history</td><td>Lost details</td></tr>
+<tr><td><strong>Pin</strong></td><td>Always include</td><td>Pinning too much</td></tr>
+<tr><td><strong>Recall</strong></td><td>Bring back a few items</td><td>Wrong items</td></tr>
+</table></div>
+
+<h2><span class="mk">13. Key Takeaways</span></h2>
+<ul>
+<li>The model only knows what is in the context.</li>
+<li>Remembering means saving, finding and adding back.</li>
+<li>Pin the goal and hard limits so trimming cannot remove them.</li>
+<li>Update old facts, and keep source and date.</li>
+<li>Users should be able to see and delete what is kept.</li>
+</ul>
+
+<h2><span class="mk">What Is Next?</span></h2>
+<p>The agent now knows what it needs to know about you. Next: how it works out what to do, in what order, when the job is big. Lesson 6 is about planning and reasoning.</p>
+
+<hr class="section-divider">
+<h2><span class="mk">Sources</span></h2>
+<ul>
+<li><a href="https://adk.dev/sessions/memory/" target="_blank" rel="noopener">Memory</a> and <a href="https://adk.dev/context/compaction/" target="_blank" rel="noopener">context compaction</a>, Agent Development Kit docs.</li>
+<li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-configuring-built-in-strategies.html" target="_blank" rel="noopener">Long-term memory strategies</a>, Amazon Bedrock AgentCore docs.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-memory" target="_blank" rel="noopener">What is memory?</a>, Microsoft Foundry docs.</li>
+<li><a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Lost in the Middle</a>, Liu and others, on models missing details in long inputs.</li>
+</ul>
+<div class="lesson-nav"><a href="../agentic-design-patterns/">&larr; Lesson 4</a><a href="../planning-and-reasoning/">Lesson 6 &rarr;</a></div>
+<div class="footer"><p>Built by <span class="brand">@systemsbyakshay</span> - Agent Engineering Course</p><p>See you in prod.</p></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var N=['Send everything','Trim to last 6','Summarize older','Pin the fact'], k=0, MAX=12000;
+  $('strat').innerHTML=N.map(function(n,i){return '<button data-k="'+i+'">'+n+'</button>'}).join('');
+  function show(){var t=+$('turns').value; $('turnsv').textContent=t;
+    [].forEach.call($('strat').children,function(b,i){b.setAttribute('aria-pressed',i===k)});
+    var P=[1500, 600*(k?Math.min(t,6):t), (k>1&&t>6)?500:0, k===3?100:0], sum=P[0]+P[1]+P[2]+P[3];
+    P.forEach(function(v,i){$('b'+i).style.width=Math.min(100,v/MAX*100)+'%'});
+    $('size').textContent=sum.toLocaleString('en-US')+' of '+MAX.toLocaleString('en-US')+' tokens';
+    var a,ok=true;
+    if(k===0&&sum>MAX){a='The window is full. Something has to be cut, and you did not choose what.';ok=false}
+    else if(k===0)a='Yes, it is still there, but every message makes the next call bigger.';
+    else if(k===3)a='Yes. It is saved as a fact and sent on every call.';
+    else if(t<=6)a='Yes, the first message is still in the window.';
+    else if(k===1){a='No. The first message was trimmed, so the model may pick a dish with nuts.';ok=false}
+    else {a='Only if the summary kept it. You are trusting the summarizer.';ok=false}
+    $('ans').textContent=a; $('ans').className='ans '+(ok?'ok':'no')}
+  $('strat').onclick=function(e){if(e.target.dataset.k){k=+e.target.dataset.k; show()}}; $('turns').oninput=show; show();
+})();
+</script>
+<script src="../../assets/js/article-enhance.js" defer></script>
+</body>
+</html>
