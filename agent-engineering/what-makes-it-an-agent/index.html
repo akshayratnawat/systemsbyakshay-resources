@@ -30,15 +30,20 @@
   .duo h4{font-size:15px;margin-bottom:10px;color:#0a0a0a}
   .msg{font-size:14.5px;line-height:1.5;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #e8e4dc;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
   .msg.in{opacity:1;transform:none}.msg.you{background:#dbe6ff;border-color:#c5d6fb}.msg.ok{background:#d3f0dc;border-color:#b5e2c3}
-  .stairs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
+  .stairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:16px}
   .stairs button{font:600 14px/1.3 Inter,sans-serif;border:1px solid #d6d1c7;background:#fff;color:#1a1a1a;border-radius:10px 10px 0 0;padding:10px 8px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;text-align:center;transition:background .3s}
   .stairs button.past{background:#dbe6ff}.stairs button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
   .stairs button:focus-visible{outline:3px solid #7ba0f4;outline-offset:2px}
+  .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 12px;align-items:center;margin:14px 0 22px}
+  .flow .q{grid-column:1;border:2px solid #d6d1c7;border-radius:12px;background:#fff;padding:12px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.4}
+  .flow .q.go{background:#2563eb;border-color:#2563eb;color:#fff}
+  .flow .no{grid-column:2;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:10px;background:#f1eee7}
+  .flow .yes{grid-column:1;text-align:center;font-size:13px;color:#6e6a64}
   .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
   .has span.y{background:#2563eb;color:#fff}
   .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
   .grid i{aspect-ratio:1;border-radius:3px;background:#dc2626;transition:background .3s}.grid i.y{background:#16a34a}
-  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.stairs button{font-size:13px;padding:8px 4px}}
+  @media(max-width:560px){.duo{grid-template-columns:1fr}.duo>div{min-height:0}.table-wrap th,.table-wrap td{padding:8px 6px;font-size:13px;letter-spacing:0}.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}.stairs button{font-size:13px;padding:10px 6px;min-height:0!important;border-radius:10px;align-items:center}}
 </style>
 </head>
 <body>
@@ -49,7 +54,7 @@
   <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 1</div>
   <h1>What Makes It an Agent?</h1>
   <div class="sub">A chatbot tells you how. An agent goes and does it.</div>
-  <div class="byline">About 7 minutes &middot; No API key needed</div>
+  <div class="byline">About 9 minutes &middot; No API key needed</div>
 </div>
 
 <h2><span class="mk">Introduction</span></h2>
@@ -66,6 +71,12 @@
 <li>It sees the result, then picks the next action.</li>
 <li>It stops when the job is done, it needs you, or it hits a limit.</li>
 </ul>
+<h3>Why a model alone is not enough</h3>
+<ul>
+<li>A model learns from data that ends at a certain date.</li>
+<li>It cannot know if Olive House is full tonight. Without checking, any answer is a guess.</li>
+<li>A tool fetches the real answer.</li>
+</ul>
 <h3>What it can do</h3>
 <p>Only what you connect it to. Common actions:</p>
 <div class="table-wrap"><table>
@@ -77,7 +88,7 @@
 <tr><td>Send a message</td><td>Email friends the time</td></tr>
 <tr><td>Run code</td><td>Split the bill</td></tr>
 </table></div>
-<p><strong>Rule:</strong> looking things up is safe. Anything that affects other people needs your yes.</p>
+<p><strong>Rule:</strong> looking things up is usually low risk. Booking, paying or messaging someone needs your yes.</p>
 <h3>An easy way to picture it</h3>
 <ul>
 <li><strong>Chatbot:</strong> a friend who gives you two restaurant names.</li>
@@ -86,6 +97,7 @@
 </ul>
 
 <h2><span class="mk">2. Chatbot vs. Agent</span></h2>
+<p>Olive House says "full". Who hears it, and who acts on it?</p>
 <div class="table-wrap"><table>
 <tr><th></th><th>Chatbot</th><th>Agent</th></tr>
 <tr><td><strong>You give</strong></td><td>A question</td><td>A goal</td></tr>
@@ -108,12 +120,15 @@
 </div>
 
 <h2><span class="mk">3. How an Agent Works</span></h2>
+<p>How does the agent get from "full" to a table? It repeats three moves.</p>
 <ol>
 <li><strong>Decide:</strong> the model picks one action.</li>
 <li><strong>Act:</strong> your code runs it.</li>
 <li><strong>Observe:</strong> the result goes back to the model.</li>
 </ol>
 <p>Repeat until it finishes or asks you.</p>
+<p><strong>Name to know: ReAct</strong> (reason + act). The model reasons about what to do, acts, reads the result, and reasons again.</p>
+<p><strong>Guess first:</strong> if Olive House has 8:30 free, where will the agent stop? Then play that evening.</p>
 <div class="fig">
   <div class="fig-title">Watch the loop run</div>
   <p class="fig-note">Pick an evening, then play it or step through. These runs are scripted.</p>
@@ -132,25 +147,50 @@
 </div>
 
 <h2><span class="mk">4. Core Components of an Agent</span></h2>
+<p>The loop needs four parts. Under each is what the friend with the phone had.</p>
 <div class="table-wrap"><table>
 <tr><th>Part</th><th>Job</th><th>If it is missing</th></tr>
-<tr><td><strong>Model</strong></td><td>Picks the next action</td><td>Nothing gets decided</td></tr>
-<tr><td><strong>Tools</strong></td><td>Carry out actions</td><td>Advice only</td></tr>
-<tr><td><strong>Memory</strong></td><td>Keeps what was tried</td><td>Calls the same full place again</td></tr>
-<tr><td><strong>Your code</strong></td><td>Runs the loop, holds the limits</td><td>Nothing stops it</td></tr>
+<tr><td><strong>Model</strong><br>Local knowledge</td><td>Picks the next action</td><td>Nothing gets decided</td></tr>
+<tr><td><strong>Tools</strong><br>A phone</td><td>Carry out actions</td><td>Advice only</td></tr>
+<tr><td><strong>Memory</strong><br>A note of who said no</td><td>Keeps what was tried</td><td>Calls the same full place again</td></tr>
+<tr><td><strong>Your code</strong><br>Your rule: ask before booking</td><td>Runs the loop, holds the limits</td><td>A confused run keeps going</td></tr>
 </table></div>
+<h3>What a tool looks like</h3>
+<p>You describe each tool to the model:</p>
+<div class="table-wrap"><table>
+<tr><th>Field</th><th>Our tool</th></tr>
+<tr><td><strong>Name</strong></td><td><code>check_table</code></td></tr>
+<tr><td><strong>Description</strong></td><td>"Free seats at a restaurant at a given time"</td></tr>
+<tr><td><strong>Inputs</strong></td><td><code>place</code> (text), <code>time</code> (text)</td></tr>
+</table></div>
+<ul>
+<li>The model reads this to decide when to use the tool and what to send.</li>
+<li>Your code does the actual check. A vague description leads to wrong calls.</li>
+</ul>
 
-<h2><span class="mk">5. From Simple to Advanced</span></h2>
+<h2><span class="mk">5. Choosing a Model</span></h2>
+<p>The model makes every decision in the loop, so which one should you use?</p>
+<div class="table-wrap"><table>
+<tr><th>Ask</th><th>Why it matters</th></tr>
+<tr><td><strong>Can it call tools?</strong></td><td>Without this it cannot drive the loop</td></tr>
+<tr><td><strong>How hard are the decisions?</strong></td><td>Harder ones usually need a larger model</td></tr>
+<tr><td><strong>How fast must it be?</strong></td><td>Every step waits for the model</td></tr>
+<tr><td><strong>What does a full run cost?</strong></td><td>You pay at each step, not once</td></tr>
+</table></div>
+<p><mark>Start with a strong model, then try a cheaper one on the same test requests.</mark> Keep the cheaper one if it still passes.</p>
+
+<h2><span class="mk">6. From Simple to Advanced</span></h2>
 <p><mark>Use the lowest step that does the job.</mark> Each step up usually costs more and is harder to debug.</p>
 <div class="fig">
-  <div class="fig-title">The same dinner, four ways</div>
+  <div class="fig-title">The same dinner, six ways</div>
   <p class="fig-note">Tap a step. Blue shows what the system has at that step.</p>
   <div class="stairs" id="stairs"></div>
   <div class="has" id="has"></div>
   <p id="stairout" aria-live="polite" style="margin:0;min-height:130px"></p>
 </div>
 
-<h2><span class="mk">6. A Small Agent in Python</span></h2>
+<h2><span class="mk">7. A Small Agent in Python</span></h2>
+<p>Now put the four parts together for our dinner.</p>
 <ul>
 <li><code>decide</code>: stands in for the model</li>
 <li><code>check_table</code>: tool</li>
@@ -187,15 +227,26 @@
 
 <span class="fn">print</span>(<span class="fn">run</span>({<span class="st">&quot;people&quot;</span>: <span class="nu">4</span>, <span class="st">&quot;day&quot;</span>: <span class="st">&quot;Friday&quot;</span>}))</code></pre>
 <p>Output: <code>Shall I book Basil Lane at 7:00?</code></p>
-<p>Try these, one at a time:</p>
+<p>Change one thing at a time. Guess the output before you run it:</p>
 <div class="table-wrap"><table>
 <tr><th>Change</th><th>Output</th></tr>
 <tr><td>Basil Lane seats: <code>4</code> to <code>2</code></td><td><code>Nothing is free. Shall we try Saturday?</code></td></tr>
 <tr><td><code>max_steps</code>: <code>5</code> to <code>2</code></td><td><code>I ran out of steps. Over to you.</code></td></tr>
 </table></div>
+<p>Why cap the steps? Without a cap, a confused agent can keep spending.</p>
 <div class="tip-box"><strong>Note:</strong> as written, this is a workflow, because code picks the next step. Replace <code>decide</code> with a model call and it becomes an agent.</div>
 
-<h2><span class="mk">7. When to Use an Agent, and When Not To</span></h2>
+<h2><span class="mk">8. When to Use an Agent, and When Not To</span></h2>
+<h3>Do I need an agent?</h3>
+<div class="flow">
+  <div class="q">Does it need fresh facts or an action?</div><div class="no"><b>No:</b> one question and reply is enough</div>
+  <div class="yes">Yes &darr;</div>
+  <div class="q">Does the next step depend on the last result?</div><div class="no"><b>No:</b> write a workflow</div>
+  <div class="yes">Yes &darr;</div>
+  <div class="q">Can a mistake be caught or undone?</div><div class="no"><b>No:</b> a person approves first</div>
+  <div class="yes">Yes &darr;</div>
+  <div class="q go">Use an agent</div>
+</div>
 <div class="table-wrap"><table>
 <tr><th>Use one when</th><th>Skip it when</th></tr>
 <tr><td>The next step depends on the last result</td><td>You can write every step in advance</td></tr>
@@ -203,7 +254,7 @@
 <tr><td>Mistakes can be caught or undone</td><td>Mistakes are costly and unchecked</td></tr>
 </table></div>
 <h3>Errors add up</h3>
-<p>At 95% per step, 3 steps succeed about 86 times in 100. Ten steps: about 60. This assumes no mistake gets fixed.</p>
+<p>At 95% per step, 3 steps all go right about 86 times in 100. Guess the number for 10 steps, then move the second slider. This simple sum assumes no mistake gets fixed.</p>
 <div class="fig">
   <div class="fig-title">How many runs get every step right?</div>
   <label for="acc">Each step is right <b id="accv"></b> of the time</label><input type="range" id="acc" min="80" max="99" value="95">
@@ -211,9 +262,9 @@
   <div class="grid" id="grid" aria-hidden="true"></div>
   <p id="out" aria-live="polite" style="margin:0"></p>
 </div>
-<p>Keep runs short, and check before anything hard to undo.</p>
+<p>Ten steps drop to about 60. So keep runs short, and check before anything hard to undo.</p>
 
-<h2><span class="mk">8. Real-World Examples</span></h2>
+<h2><span class="mk">9. Real-World Examples</span></h2>
 <div class="table-wrap"><table>
 <tr><th>Job</th><th>What changes the next step</th><th>Use</th></tr>
 <tr><td><strong>School:</strong> find a cover teacher</td><td>Someone says no, so ask the next person</td><td>Agent</td></tr>
@@ -221,18 +272,18 @@
 <tr><td><strong>Home:</strong> the same order every Sunday</td><td>Nothing</td><td>Saved basket</td></tr>
 </table></div>
 
-<h2><span class="mk">9. Explain It Like I'm New</span></h2>
+<h2><span class="mk">10. Explain It Like I'm New</span></h2>
 <p>Maya needs a cake with no nuts. Her brother says, "Try Mill Road." Her aunt goes there, finds it shut, tries two more bakeries, and calls: "Found one. Shall I pay?"</p>
 <p>The brother is a chatbot. The aunt is an agent.</p>
 
-<h2><span class="mk">10. Where Google Cloud Fits In</span></h2>
+<h2><span class="mk">11. Where Google Cloud Fits In</span></h2>
 <ul>
 <li><strong>Gemini:</strong> the model.</li>
 <li><strong><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit</a>:</strong> the loop, ready made.</li>
 <li><strong><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a></strong> (formerly Vertex AI): where it runs.</li>
 </ul>
 
-<h2><span class="mk">11. Summary Table</span></h2>
+<h2><span class="mk">12. Summary Table</span></h2>
 <div class="table-wrap"><table>
 <tr><th></th><th>Chatbot</th><th>Workflow</th><th>Agent</th></tr>
 <tr><td><strong>Next step</strong></td><td>You</td><td>Code</td><td>Model</td></tr>
@@ -240,7 +291,7 @@
 <tr><td><strong>Good for</strong></td><td>Dinner ideas</td><td>Same table every Friday</td><td>A table on a busy night</td></tr>
 </table></div>
 
-<h2><span class="mk">12. Key Takeaways</span></h2>
+<h2><span class="mk">13. Key Takeaways</span></h2>
 <ul>
 <li>Agent = goal + loop: decide, act, observe.</li>
 <li>Four parts: model, tools, memory, your code.</li>
@@ -249,19 +300,16 @@
 <li>Put limits in code, not only in the prompt.</li>
 </ul>
 
-<h2><span class="mk">13. Check Yourself</span></h2>
-<details><summary>Six people instead of four. What does the program print?</summary><p><code>Nothing is free. Shall we try Saturday?</code> Basil Lane has only four seats.</p></details>
-<details><summary>A weather summary arrives at 8 every morning. Agent?</summary><p>No. Same steps every day, so it is a workflow.</p></details>
-<details><summary>The restaurant wants a $50 deposit. Who decides?</summary><p>You. Set the limit in code before the agent runs.</p></details>
-
 <h2><span class="mk">What Is Next?</span></h2>
-<p>Lesson 2: how the model decides, and why it sometimes chooses badly.</p>
+<p>If six people were coming, should the agent split the group, try Saturday or look elsewhere? Lesson 2: how the model decides, and why it sometimes chooses badly.</p>
 
 <hr class="section-divider">
 <h2><span class="mk">Sources</span></h2>
 <ul>
 <li><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents</a>, Anthropic. The difference between workflows and agents, and why to start simple.</li>
 <li><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">LLM agents</a>, Agent Development Kit docs.</li>
+<li><a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">ReAct: Synergizing Reasoning and Acting in Language Models</a>, Yao and others.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">Gemini models</a>, to compare sizes and features.</li>
 </ul>
 
 <div class="lesson-nav"><a href="../">&larr; All lessons</a><span>Next: How the Model Makes Decisions (coming soon)</span></div>
@@ -298,12 +346,14 @@
   $('play').onclick=function(){if(t){halt();return} if(i>=C[cur].length)reset(); $('play').textContent='Pause'; t=setInterval(step,1600); step()};
   reset();
   // Four steps up
-  var H=['Model','Tools','Memory','Other agents'], U=[
-    ['Gives ideas',[1,0,0,0],'It suggests Olive House and Basil Lane. It can\'t tell you if either has a table.','You only need an idea or an answer.'],
-    ['Looks it up',[1,1,0,0],'It checks Olive House and reports back: "Full at 7." Then it waits for you.','One quick check settles it.'],
-    ['Finishes the job',[1,1,1,0],'It works through the list, remembers what was full, and comes back with a table to confirm.','The path depends on what it finds.'],
-    ['Works as a team',[1,1,1,1],'One agent finds the table, another arranges the taxi, a third checks the menu for allergies. A lead agent puts it together.','The job has separate parts that need different tools.']], u=0;
-  $('stairs').innerHTML=U.map(function(x,k){return '<button data-k="'+k+'" style="min-height:'+(52+k*30)+'px">'+x[0]+'</button>'}).join('');
+  var H=['Model','Tools','Memory','Planning','Other agents','Learning'], U=[
+    ['Gives ideas',[1,0,0,0,0,0],'It suggests Olive House and Basil Lane. It can\'t tell you if either has a table.','You only need an idea or an answer.'],
+    ['Looks it up',[1,1,0,0,0,0],'It checks Olive House and reports back: "Full at 7." Then it waits for you.','One quick check settles it.'],
+    ['Finishes the job',[1,1,1,0,0,0],'It works through the list, remembers what was full, and comes back with a table to confirm.','The path depends on what it finds.'],
+    ['Plans ahead',[1,1,1,1,0,0],'It plans the evening before acting: table first, then travel. It checks the result against your request, such as four seats and the right day.','The job has several steps that depend on each other.'],
+    ['Works as a team',[1,1,1,1,1,0],'One agent finds the table, another arranges the taxi, a third checks the menu for allergies. A lead agent puts it together.','The job has separate parts that need different tools.'],
+    ['Learns from past runs',[1,1,1,1,1,1],'It saves what went well, such as "they liked Basil Lane", and uses it next time. This is usually saved notes and feedback, not retraining the model.','The job repeats, and you can check that it really gets better.']], u=0;
+  $('stairs').innerHTML=U.map(function(x,k){return '<button data-k="'+k+'" style="min-height:'+(58+k*22)+'px">'+x[0]+'</button>'}).join('');
   function stair(){
     [].forEach.call($('stairs').children,function(b,k){b.setAttribute('aria-pressed',k===u); b.className=k<u?'past':''});
     $('has').innerHTML=H.map(function(h,k){return '<span class="'+(U[u][1][k]?'y':'')+'">'+h+'</span>'}).join('');
