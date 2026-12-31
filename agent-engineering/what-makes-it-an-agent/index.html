@@ -84,6 +84,10 @@
   .stack>div{background:#fff;border:2px solid #e8e4dc;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px}.stack em{grid-row:span 2;align-self:center;margin:0;color:#2563eb}.stack span{font-size:13.5px;color:#55514b}
   @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.eli,.eq{grid-template-columns:1fr}.map{gap:6px}.map>div{font-size:12.5px;padding:12px 4px}.map b{font-size:11.5px;padding:2px 4px}
     .duty{grid-template-columns:1fr}.duty>div,.duty>div:nth-child(n+4){grid-column:auto}.tool dl{grid-template-columns:1fr;gap:4px}}
+  .clouds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .clouds>div{background:#fff;border:2px solid #e8e4dc;border-top:6px solid #2563eb;border-radius:14px;padding:12px}.clouds h4{margin:0 0 8px;font-size:16px}
+  .clouds dl{margin:0}.clouds dt{font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e6a64;margin-top:10px}.clouds dd{margin:3px 0 0;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}
+  @media(max-width:620px){.clouds{grid-template-columns:1fr}}
   .has{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.has span{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f1eee7;color:#6e6a64}
   .has span.y{background:#2563eb;color:#fff}
   .grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:8px 0 14px}
@@ -293,13 +297,10 @@
 <div class="ag"><h4>Agent: your aunt</h4><p>Goes to Mill Road. Shut.</p><p>Tries two more bakeries.</p><p class="r">Rings you: "Found one. Shall I pay?"</p></div></div>
 <p>Both may know the same bakeries. The difference is that your aunt can go and check.</p>
 
-<h2><span class="mk">10. Where Google Cloud Fits In</span></h2>
-<div class="gfx stack">
-<div><em>Build</em><b><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit (ADK)</a></b><span>Open-source kit for writing the loop and tools in code</span></div>
-<div><em>Think</em><b>Gemini</b><span>The model, the brain</span></div>
-<div><em>Run</em><b><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a></b><span>Hosts the agent for you (formerly Vertex AI)</span></div>
-</div>
-<p>We use all three later in the course.</p>
+<h2><span class="mk">10. Where the Clouds Fit In</span></h2>
+<p>The three parts you just learned exist on all three big clouds, under different names.</p>
+<div class="gfx clouds"><div><h4>Google Cloud</h4><dl><dt>Model (brain)</dt><dd>Gemini</dd><dt>Build the loop</dt><dd><a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">Agent Development Kit (ADK)</a></dd><dt>Run it</dt><dd><a href="https://docs.cloud.google.com/agent-builder/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform</a> (formerly Vertex AI)</dd></dl></div><div><h4>AWS</h4><dl><dt>Model (brain)</dt><dd>Claude, Nova and others, through Amazon Bedrock</dd><dt>Build the loop</dt><dd><a href="https://strandsagents.com/docs/user-guide/sdk/deploy/deploy_to_bedrock_agentcore/python/" target="_blank" rel="noopener">Strands Agents</a></dd><dt>Run it</dt><dd><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html" target="_blank" rel="noopener">Bedrock AgentCore Runtime</a></dd></dl></div><div><h4>Azure</h4><dl><dt>Model (brain)</dt><dd>OpenAI and other models, in Microsoft Foundry</dd><dt>Build the loop</dt><dd><a href="https://learn.microsoft.com/en-us/agent-framework/overview/" target="_blank" rel="noopener">Microsoft Agent Framework</a></dd><dt>Run it</dt><dd><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-hosted-agent" target="_blank" rel="noopener">Foundry Agent Service</a></dd></dl></div></div>
+<p>The ideas carry across, so learn them once. You can mix too: AgentCore, for example, can run agents built with ADK. The hands-on lessons later in this course use Google Cloud.</p>
 
 <h2><span class="mk">11. Summary Table</span></h2>
 <div class="table-wrap"><table>
