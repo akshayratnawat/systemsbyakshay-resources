@@ -157,12 +157,27 @@
 <p><mark>Several agents, each with its own instructions, tools and context, working toward one goal.</mark></p>
 <div class="gfx two"><div><h4>One agent</h4><p>One context holds everything. Simple to build and follow.</p></div><div class="yes"><h4>A team</h4><p>Each agent sees only its own job. Something has to pass work and facts between them.</p></div></div>
 
-<h2><span class="mk">2. Try One Agent First</span></h2>
+<h2><span class="mk">2. What a Team Costs</span></h2>
+<p>Every agent reads its own instructions and tools, and the coordinator reads everyone's answers. Anthropic <a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">reported</a> that in their data, agents used about 4 times the tokens of a chat, and multi-agent systems about 15 times. Their research system did much better on broad searches, and they note it suits work valuable enough to pay for that.</p>
+<p><strong>Ways to keep it down:</strong> smaller models for simple helpers, short replies, a cap on how many helpers may start, and a single agent for easy requests.</p>
+
+<h2><span class="mk">3. Try One Agent First</span></h2>
 <p>Split when you can name the reason:</p>
 <div class="gfx cards"><div class=""><h4>Separate context</h4><p>A side job produces piles of text the main job never needs</p><small>Keeps focus</small></div><div class=""><h4>Parallel work</h4><p>Several searches that do not depend on each other</p><small>Saves time</small></div><div class=""><h4>Different permissions</h4><p>The agent that reads web pages should not be able to pay</p><small>Limits damage</small></div><div class=""><h4>Different skills</h4><p>A step needs its own instructions, tools or a different model</p><small>Better fit</small></div></div>
 <p>Stay with one agent when the steps lean on each other, or when every helper would need the same facts anyway. "It feels more like a real team" is not a reason.</p>
 
-<h2><span class="mk">3. The Common Shapes</span></h2>
+<h2><span class="mk">4. Write a Proper Brief</span></h2>
+<p>A helper starts with an empty context. It knows nothing about Sam, the budget or what you said earlier. <strong>Whatever is not in the brief does not exist for it.</strong> Remove a line and see:</p>
+<div class="fig">
+  <div class="fig-title">The brief to the food agent</div>
+  <p class="fig-note">Untick a line.</p>
+  <div class="chk" id="chk"></div>
+  <div class="brief" id="brief"></div>
+  <div class="ans" id="ans" aria-live="polite"></div>
+</div>
+<p>A good brief has the goal, the facts that matter, the limits, which tools to use, what not to do, and what to send back. Ask for a <strong>fixed shape</strong> in reply, such as choice and cost, so your code can check it.</p>
+
+<h2><span class="mk">5. The Common Shapes</span></h2>
 <div class="fig">
   <div class="fig-title">Same birthday, different teams</div>
   <p class="fig-note">Pick a shape to see who talks to whom.</p>
@@ -180,23 +195,12 @@
 </table></div>
 <p><strong>Start with a coordinator.</strong> One place decides, one place talks to the user, and you have one place to look when it goes wrong.</p>
 
-<h2><span class="mk">4. Write a Proper Brief</span></h2>
-<p>A helper starts with an empty context. It knows nothing about Sam, the budget or what you said earlier. <strong>Whatever is not in the brief does not exist for it.</strong> Remove a line and see:</p>
-<div class="fig">
-  <div class="fig-title">The brief to the food agent</div>
-  <p class="fig-note">Untick a line.</p>
-  <div class="chk" id="chk"></div>
-  <div class="brief" id="brief"></div>
-  <div class="ans" id="ans" aria-live="polite"></div>
-</div>
-<p>A good brief has the goal, the facts that matter, the limits, which tools to use, what not to do, and what to send back. Ask for a <strong>fixed shape</strong> in reply, such as choice and cost, so your code can check it.</p>
-
-<h2><span class="mk">5. Who Owns What</span></h2>
+<h2><span class="mk">6. Who Owns What</span></h2>
 <p>Agents share work through messages, or through a shared record such as a plan file or a database row. Either way, give each item <strong>one owner who may change it</strong>.</p>
 <div class="gfx steps"><div class="n "><i>1</i>Food agent proposes a table</div><u>&darr;</u><div class="n "><i>2</i>Film agent proposes a show</div><u>&darr;</u><div class="n q"><i>3</i>Coordinator checks both against the budget</div><u>&darr;</u><div class="n end"><i>4</i>Only the coordinator books, after you say yes</div></div>
 <p>If two agents can both book, sooner or later you get two bookings.</p>
 
-<h2><span class="mk">6. How Teams Fail</span></h2>
+<h2><span class="mk">7. How Teams Fail</span></h2>
 <div class="table-wrap"><table>
 <tr><th>Failure</th><th>What you see</th><th>Protection</th></tr>
 <tr><td><strong>Lost detail</strong></td><td>The allergy vanishes between agents</td><td>Put hard limits in every brief</td></tr>
@@ -207,10 +211,6 @@
 <tr><td><strong>Confident relay</strong></td><td>A helper guesses and others treat it as fact</td><td>Return evidence, and check it</td></tr>
 <tr><td><strong>No idea who did it</strong></td><td>A wrong result with no trail</td><td>Log every message with a run ID</td></tr>
 </table></div>
-
-<h2><span class="mk">7. What a Team Costs</span></h2>
-<p>Every agent reads its own instructions and tools, and the coordinator reads everyone's answers. Anthropic <a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">reported</a> that in their data, agents used about 4 times the tokens of a chat, and multi-agent systems about 15 times. Their research system did much better on broad searches, and they note it suits work valuable enough to pay for that.</p>
-<p><strong>Ways to keep it down:</strong> smaller models for simple helpers, short replies, a cap on how many helpers may start, and a single agent for easy requests.</p>
 
 <h2><span class="mk">8. Agents Across Teams and Companies</span></h2>
 <p>Inside one program, a helper can simply be called like a tool, as in lesson 3. When the other agent belongs to another team or company, you need a shared way to find it, give it a task and follow progress. The <strong>Agent2Agent (A2A) protocol</strong> is an open standard for that. MCP connects an agent to tools; A2A connects an agent to another agent. It gets its own lesson later.</p>
@@ -255,15 +255,15 @@
 <p>Dinner and film come back together, the total of $232 passes, and the last brief is rejected with the missing lines named. Catching that in code is far cheaper than finding it in a booking.</p>
 
 <h2><span class="mk">10. Real-World Example</span></h2>
-<p>A travel desk for a company.</p>
+<p>A weekly school newsletter.</p>
 <div class="table-wrap"><table>
-<tr><th>Agent</th><th>Job</th><th>May it spend money?</th></tr>
-<tr><td><strong>Coordinator</strong></td><td>Talks to the employee, holds the plan</td><td>No</td></tr>
-<tr><td><strong>Flight searcher</strong></td><td>Finds options</td><td>No</td></tr>
-<tr><td><strong>Hotel searcher</strong></td><td>Finds options near the meeting</td><td>No</td></tr>
-<tr><td><strong>Policy checker</strong></td><td>Compares with travel rules</td><td>No</td></tr>
-<tr><td><strong>Booking agent</strong></td><td>Books the approved choice</td><td>Yes, only after sign-off</td></tr>
+<tr><th>Agent</th><th>Receives</th><th>Sends back</th></tr>
+<tr><td><strong>Coordinator</strong></td><td>Notes from teachers</td><td>The draft, for the head to approve</td></tr>
+<tr><td><strong>Events helper</strong></td><td>The school calendar</td><td>Dates, each with its source</td></tr>
+<tr><td><strong>Writing helper</strong></td><td>Notes and dates</td><td>Short articles</td></tr>
+<tr><td><strong>Checking helper</strong></td><td>Articles and dates</td><td>A list of mismatches and missing consent for photos</td></tr>
 </table></div>
+<p>Only a person presses send.</p>
 
 <h2><span class="mk">11. Explain It Like I'm New</span></h2>
 <p>Think about a restaurant kitchen.</p>

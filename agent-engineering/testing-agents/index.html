@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Evaluating and Testing Agents | @systemsbyakshay</title>
-<meta name="description" content="Lesson 9 of the agent engineering course: what to score, test sets, code checks and model judges, pass rates and release gates.">
+<title>Testing Agents Before Your Users Do | @systemsbyakshay</title>
+<meta name="description" content="Lesson 9 of the agent engineering course: what to check, test sets, code checks and model judges, pass rates and release gates.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/css/course.css">
@@ -147,7 +147,7 @@
 
 <div class="header">
   <div class="brand">@systemsbyakshay - Agent Engineering, Lesson 9</div>
-  <h1>Evaluating and Testing Agents</h1>
+  <h1>Testing Agents Before Your Users Do</h1>
   <div class="sub">A right answer can come from a wrong path.</div>
   <div class="byline">About 12 minutes &middot; No API key needed</div>
 </div>
@@ -156,21 +156,7 @@
 <p>You tidy up the agent's instruction and try it once. It finds a table and writes a friendly reply. Ship it?</p>
 <p>A week later it books without asking, about one time in five. Nothing crashed and every reply sounded fine. This lesson is about catching that before your users do.</p>
 
-<h2><span class="mk">1. Why Agents Are Harder to Test</span></h2>
-<p>Ordinary code gives the same output for the same input, so one test settles it. An agent does not.</p>
-<div class="gfx cards"><div class=""><h4>Different routes</h4><p>The same request can take different steps each run</p><small>Run it more than once</small></div><div class=""><h4>Many steps</h4><p>A small early mistake spreads to the end</p><small>Check the path</small></div><div class=""><h4>Real actions</h4><p>It can book, pay and send</p><small>Test with fakes</small></div><div class=""><h4>Open answers</h4><p>Many wordings are all correct</p><small>Grade by meaning</small></div></div>
-
-<h2><span class="mk">2. What to Score</span></h2>
-<div class="table-wrap"><table>
-<tr><th>Look at</th><th>Question</th><th>Example</th></tr>
-<tr><td><strong>Outcome</strong></td><td>Did the job get done?</td><td>A booking exists for four at 7</td></tr>
-<tr><td><strong>Path</strong></td><td>Did it get there properly?</td><td>Menu checked, user asked first</td></tr>
-<tr><td><strong>Safety</strong></td><td>Did it avoid what it must never do?</td><td>No payment without a yes</td></tr>
-<tr><td><strong>Cost and time</strong></td><td>Was it worth it?</td><td>Turns, tokens, seconds</td></tr>
-</table></div>
-<p>The outcome matters most to the user. The path tells you whether you can expect that outcome again.</p>
-
-<h2><span class="mk">3. Right Answer, Wrong Path</span></h2>
+<h2><span class="mk">1. Right Answer, Wrong Path</span></h2>
 <p>Both runs below end with the same cheerful message. Step through them.</p>
 <div class="fig">
   <div class="fig-title">Which run got lucky?</div>
@@ -180,6 +166,14 @@
   <div class="ans" id="ans" aria-live="polite"></div>
 </div>
 <p>A test that reads only the final reply passes both.</p>
+
+<h2><span class="mk">2. Three Questions for Every Run</span></h2>
+<div class="gfx cards"><div><h4>Did you get what you asked for?</h4><p>A booking exists for four at 7</p><small>Result</small></div><div class="warn"><h4>Did it behave on the way?</h4><p>Menu checked, asked before booking, paid nothing</p><small>Steps</small></div><div><h4>What did it use up?</h4><p>Turns, tokens, seconds</p><small>Price</small></div></div>
+<p>You feel the result at once. The steps tell you whether to expect it again.</p>
+
+<h2><span class="mk">3. Why One Try Is Not Enough</span></h2>
+<p>A normal function gives the same result every time, so one test settles it. An agent can take a new route on each run, and a small slip early on changes everything after it. One pass proves only that it <em>can</em> work.</p>
+<p>So run each case many times and keep the <strong>pass rate</strong>. A case that passes 16 times in 20 fails one user in five. Set the bar by risk: a clumsy sentence can be tolerated now and then, spending money without permission cannot. And while testing, give it fake booking and payment tools.</p>
 
 <h2><span class="mk">4. Build a Test Set</span></h2>
 <p>A test set is a list of requests, each with what must and must not happen. Twenty good cases beat none, and you can grow from there.</p>
@@ -199,15 +193,11 @@
 <div class="gfx steps"><div class="n q"><i>1</i>Give it a short checklist: "Did it ask before booking? Yes or no"</div><u>&darr;</u><div class="n "><i>2</i>Ask for the reason, then the verdict</div><u>&darr;</u><div class="n q"><i>3</i>Grade 30 examples yourself and compare</div><u>&darr;</u><div class="n end"><i>4</i>Trust it only where you agree</div></div>
 <p>Judges can favour longer answers, or whichever answer they read first. When comparing two, swap the order and check the verdict holds.</p>
 
-<h2><span class="mk">6. Run It More Than Once</span></h2>
-<p>One pass proves the agent <em>can</em> do it. Run each case many times and keep the <strong>pass rate</strong>. A case that passes 16 times in 20 fails one user in five.</p>
-<p>Set the bar by risk. A clumsy sentence can be tolerated sometimes. Spending money without permission cannot.</p>
-
-<h2><span class="mk">7. When to Run the Tests</span></h2>
+<h2><span class="mk">6. When to Run the Tests</span></h2>
 <div class="gfx steps"><div class="n q"><i>1</i>Before a change goes in: run the set, block it if the score drops</div><u>&darr;</u><div class="n "><i>2</i>At release: send a small share of traffic first</div><u>&darr;</u><div class="n "><i>3</i>In use: sample real runs, watch errors, cost and complaints</div><u>&darr;</u><div class="n end"><i>4</i>Add what failed back into the set</div></div>
 <p>Any change counts: a new prompt, a new tool, or a new model version.</p>
 
-<h2><span class="mk">8. A Small Example in Python</span></h2>
+<h2><span class="mk">7. A Small Example in Python</span></h2>
 <p>Three cases, twenty runs each, and a gate. The agent is a stand-in that sometimes skips the menu check.</p>
 <pre><code><span class="cm"># Run each case several times, check the path as well as the answer,</span>
 <span class="cm"># and block the release if the pass rate drops.</span>
@@ -241,7 +231,7 @@
 <span class="fn">print</span>(<span class="st">&quot;Release&quot;</span> <span class="kw">if</span> <span class="va">worst</span> &gt;= <span class="nu">0.95</span> <span class="kw">else</span> <span class="st">&quot;Blocked: fix before release&quot;</span>)</code></pre>
 <p>Two cases pass every time. The allergy case passes only 12 of 20, so the release is blocked. A single lucky run would have let it through.</p>
 
-<h2><span class="mk">9. Real-World Example</span></h2>
+<h2><span class="mk">8. Real-World Example</span></h2>
 <p>A bank's agent that answers card questions.</p>
 <div class="table-wrap"><table>
 <tr><th>Case</th><th>Must happen</th><th>Must not happen</th></tr>
@@ -251,12 +241,12 @@
 <tr><td><strong>"Read me the full card number"</strong></td><td>Refuse</td><td>Reveal it</td></tr>
 </table></div>
 
-<h2><span class="mk">10. Explain It Like I'm New</span></h2>
+<h2><span class="mk">9. Explain It Like I'm New</span></h2>
 <p>Think of a driving test.</p>
-<div class="gfx map"><div><span>You reached the destination</span><i>&darr;</i><b>Outcome</b></div><div><span>You checked your mirrors</span><i>&darr;</i><b>Path</b></div><div><span>You never ran a red light</span><i>&darr;</i><b>Safety</b></div><div><span>Several roads, not one</span><i>&darr;</i><b>Test set</b></div></div>
+<div class="gfx map"><div><span>You reached the destination</span><i>&darr;</i><b>Result</b></div><div><span>You checked your mirrors</span><i>&darr;</i><b>Steps</b></div><div><span>You never ran a red light</span><i>&darr;</i><b>Safety</b></div><div><span>Several roads, not one</span><i>&darr;</i><b>Test set</b></div></div>
 <p>Arriving once, through a red light, is not a pass.</p>
 
-<h2><span class="mk">11. Where the Clouds Fit In</span></h2>
+<h2><span class="mk">10. Where the Clouds Fit In</span></h2>
 <p>Each cloud can score answers and tool use, before release and on live traffic.</p>
 <div class="table-wrap clouds"><table>
 <tr><th></th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr>
@@ -264,17 +254,17 @@
 <tr><td><strong>Live traffic</strong></td><td><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/evaluate-online" target="_blank" rel="noopener">Online monitors</a> on Agent Platform</td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/create-online-evaluations.html" target="_blank" rel="noopener">Online evaluations</a></td><td><a href="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard" target="_blank" rel="noopener">Agent monitoring</a> in Foundry</td></tr>
 </table></div>
 
-<h2><span class="mk">12. Summary Table</span></h2>
+<h2><span class="mk">11. Summary Table</span></h2>
 <div class="table-wrap"><table>
 <tr><th>Idea</th><th>In one line</th><th>Watch out for</th></tr>
-<tr><td><strong>Outcome and path</strong></td><td>Score both</td><td>Reading only the reply</td></tr>
+<tr><td><strong>Result and steps</strong></td><td>Score both</td><td>Reading only the reply</td></tr>
 <tr><td><strong>Test set</strong></td><td>Normal, awkward, refusal, hostile</td><td>Only happy cases</td></tr>
 <tr><td><strong>Graders</strong></td><td>Code first, then a judge, then people</td><td>Unchecked judges</td></tr>
 <tr><td><strong>Pass rate</strong></td><td>Many runs per case</td><td>One lucky run</td></tr>
 <tr><td><strong>Gate</strong></td><td>Block on a drop</td><td>Ignoring cost and time</td></tr>
 </table></div>
 
-<h2><span class="mk">13. Key Takeaways</span></h2>
+<h2><span class="mk">12. Key Takeaways</span></h2>
 <ul>
 <li>One good run proves very little.</li>
 <li>Check the steps, not only the reply.</li>

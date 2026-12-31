@@ -145,14 +145,35 @@
 
 <h2><span class="mk">Introduction</span></h2>
 <p>Sam has a birthday coming. You ask the agent: <strong>"Plan it. Dinner for eight, a cake without nuts, a film after, under $250."</strong></p>
-<p>This is no longer one lookup. The table needs a guest count, the film needs a dinner time, and the invite needs all of it. Lesson 4 showed that an agent can plan first. This lesson is about making that plan good, thinking harder where it helps, and repairing the plan when something falls through.</p>
+<p>This is no longer one lookup. The table needs a guest count, the film needs a dinner time, and the invite needs all of it. Lesson 4 showed that an agent can plan first. This lesson is about how hard the agent should think, how to make that plan good, and how to repair it when something falls through.</p>
 
 <h2><span class="mk">1. Reasoning and Planning</span></h2>
 <p><mark>Reasoning is working out what follows from what you know. Planning is deciding which jobs to do, and in what order.</mark></p>
 <div class="gfx two"><div><h4>Reasoning</h4><p>"Eight people, $250, and a film ticket each. So dinner has to stay under about $20 a head, less once you add the cake."</p></div><div class="yes"><h4>Planning</h4><p>"First confirm who is coming. Then book the table and order the cake. Then the film."</p></div></div>
 <p>They feed each other. A plan made without the sum above may pick a restaurant you cannot afford.</p>
 
-<h2><span class="mk">2. Break the Job Down</span></h2>
+<h2><span class="mk">2. Ways to Think Harder</span></h2>
+<p>Some steps deserve more than a quick answer. Each of these spends more tokens to lower the chance of a wrong one.</p>
+<div class="table-wrap"><table>
+<tr><th>Method</th><th>How it works</th><th>Use it for</th><th>Extra cost</th></tr>
+<tr><td><strong>Step by step (chain of thought)</strong></td><td>Work through the sum before answering</td><td>Arithmetic, rules with conditions</td><td>Some</td></tr>
+<tr><td><strong>Several tries and a vote (self-consistency)</strong></td><td>Solve it a few times, take the most common answer</td><td>Questions with one short answer</td><td>Times the number of tries</td></tr>
+<tr><td><strong>Branch and compare (tree of thoughts)</strong></td><td>Develop a few routes, drop the weak ones</td><td>Puzzles and layouts with many choices</td><td>Many calls</td></tr>
+<tr><td><strong>Draft and check</strong></td><td>Test the draft, fix what fails</td><td>Anything with a rule you can test</td><td>Per retry</td></tr>
+</table></div>
+<p>Start at the top. Move down only when your test requests show the simpler one failing.</p>
+
+<h2><span class="mk">3. Thinking Settings on Today's Models</span></h2>
+<p>Many current models already reason before they answer, and let you say how much. The setting is called a <strong>thinking level</strong> or <strong>effort</strong>.</p>
+<div class="gfx cards"><div class=""><h4>Low</h4><p>Simple lookups, choosing a tool, short replies</p><small>Fast and cheap</small></div><div class=""><h4>Medium</h4><p>Most planning and multi-step work</p><small>Good default</small></div><div class="warn"><h4>High</h4><p>Tangled limits, hard code, costly mistakes</p><small>Slow and dearer</small></div></div>
+<ul>
+<li><strong>Thinking is billed.</strong> You pay for the reasoning tokens even when you only see a short answer.</li>
+<li><strong>It shares the output limit.</strong> A tight limit can cut the answer off mid-thought.</li>
+<li><strong>Telling such a model to "think step by step" usually adds little.</strong> Give it the facts and limits, then set the level.</li>
+</ul>
+<p>Level names and defaults differ by model, so check the page for the one you use.</p>
+
+<h2><span class="mk">4. Break the Job Down</span></h2>
 <p>A big goal is hard to act on. Split it until each piece is something one tool call or one short answer can finish. For each piece, write down three things:</p>
 <div class="gfx cards"><div class=""><h4>What it needs first</h4><p>The film needs the dinner time</p><small>Order</small></div><div class=""><h4>How you know it is done</h4><p>A booking number, not "should be fine"</p><small>Check</small></div><div class=""><h4>What it can change</h4><p>Ordering a cake spends money</p><small>Approval</small></div></div>
 <p>Jobs that do not need each other can run at the same time. Try it, then pull the restaurant out from under the plan:</p>
@@ -164,7 +185,7 @@
   <p id="note" aria-live="polite" style="margin:8px 0 0;font-weight:700"></p>
 </div>
 
-<h2><span class="mk">3. Repair the Plan, Keep What Still Holds</span></h2>
+<h2><span class="mk">5. Repair the Plan, Keep What Still Holds</span></h2>
 <p>When the restaurant cancels, the guest list and cake are still fine. The table, the film and the invite are not, because each depends on the old time. <strong>Redo the failed job and everything built on it, and nothing else.</strong></p>
 <div class="table-wrap"><table>
 <tr><th>What happened</th><th>Sensible move</th></tr>
@@ -175,27 +196,6 @@
 <tr><td><strong>Two repairs have failed</strong></td><td>Ask a person</td></tr>
 </table></div>
 <p>Do not let repair turn into <strong>drift</strong>, where each small fix moves a little further from what was asked. Keep the original goal and limits written down, and compare every new plan with them.</p>
-
-<h2><span class="mk">4. Ways to Think Harder</span></h2>
-<p>Some steps deserve more than a quick answer. Each of these spends more tokens to lower the chance of a wrong one.</p>
-<div class="table-wrap"><table>
-<tr><th>Method</th><th>How it works</th><th>Use it for</th><th>Extra cost</th></tr>
-<tr><td><strong>Step by step (chain of thought)</strong></td><td>Work through the sum before answering</td><td>Arithmetic, rules with conditions</td><td>Some</td></tr>
-<tr><td><strong>Several tries and a vote (self-consistency)</strong></td><td>Solve it a few times, take the most common answer</td><td>Questions with one short answer</td><td>Times the number of tries</td></tr>
-<tr><td><strong>Branch and compare (tree of thoughts)</strong></td><td>Develop a few routes, drop the weak ones</td><td>Puzzles and layouts with many choices</td><td>Many calls</td></tr>
-<tr><td><strong>Draft and check</strong></td><td>Test the draft, fix what fails</td><td>Anything with a rule you can test</td><td>Per retry</td></tr>
-</table></div>
-<p>Start at the top. Move down only when your test requests show the simpler one failing.</p>
-
-<h2><span class="mk">5. Thinking Settings on Today's Models</span></h2>
-<p>Many current models already reason before they answer, and let you say how much. The setting is called a <strong>thinking level</strong> or <strong>effort</strong>.</p>
-<div class="gfx cards"><div class=""><h4>Low</h4><p>Simple lookups, choosing a tool, short replies</p><small>Fast and cheap</small></div><div class=""><h4>Medium</h4><p>Most planning and multi-step work</p><small>Good default</small></div><div class="warn"><h4>High</h4><p>Tangled limits, hard code, costly mistakes</p><small>Slow and dearer</small></div></div>
-<ul>
-<li><strong>Thinking is billed.</strong> You pay for the reasoning tokens even when you only see a short answer.</li>
-<li><strong>It shares the output limit.</strong> A tight limit can cut the answer off mid-thought.</li>
-<li><strong>Telling such a model to "think step by step" usually adds little.</strong> Give it the facts and limits, then set the level.</li>
-</ul>
-<p>Level names and defaults differ by model, so check the page for the one you use.</p>
 
 <h2><span class="mk">6. Know When to Stop</span></h2>
 <p>A planning agent can plan forever. Set these before it runs:</p>
